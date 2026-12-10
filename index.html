@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>코드 브레이커 (Code Breaker) - 영어 방탈출 수업 플랫폼</title>
+  <style>
+    @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&display=swap');
+
+    :root {
+      --bg-dark: #070A12;
+      --surface: #111726;
+      --surface-light: #1A233A;
+      --border: #2A3859;
+      --cyan: #00F0FF;
+      --purple: #B537F2;
+      --amber: #FFB800;
+      --pink: #FF3385;
+      --green: #00E676;
+      --red: #FF2A5F;
+      --text-main: #F0F4FC;
+      --text-muted: #8E9EC2;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Pretendard', sans-serif; }
+    body { background: var(--bg-dark); color: var(--text-main); min-height: 100vh; overflow-x: hidden; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    /* Top Mode Switcher Bar (For Deployment / Testing) */
+    .top-nav {
+      background: #04060B;
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.1rem; letter-spacing: 0.5px; color: var(--cyan); }
+    .nav-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 7px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.85rem;
+      transition: all 0.2s;
+    }
+    .nav-btn.active { background: rgba(0, 240, 255, 0.15); border-color: var(--cyan); color: var(--cyan); box-shadow: 0 0 12px rgba(0,240,255,0.2); }
+    .audio-controls { display: flex; gap: 8px; align-items: center; }
+    .icon-btn {
+      background: var(--surface-light); border: 1px solid var(--border); color: var(--text-main);
+      padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 0.8rem;
+    }
+    .icon-btn.on { border-color: var(--green); color: var(--green); }
+
+    /* View Containers */
+    .view-section { display: none; padding: 20px; max-width: 1400px; margin: 0 auto; }
+    .view-section.active { display: block; }
+
+    /* ================= TEACHER DASHBOARD ================= */
+    .teacher-grid { display: grid; grid-template-columns: 360px 1fr; gap: 20px; }
+    @media (max-width: 960px) { .teacher-grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      position: relative;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+    .card-title { font-size: 1rem; font-weight: 700; color: var(--cyan); margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+
+    .timer-box {
+      text-align: center;
+      background: radial-gradient(circle at center, #18233C 0%, #0B0F1A 100%);
+      border: 2px solid var(--cyan);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .timer-display { font-size: 3.4rem; font-weight: 800; color: var(--cyan); letter-spacing: 3px; text-shadow: 0 0 20px rgba(0,240,255,0.4); }
+    .timer-display.danger { color: var(--red); text-shadow: 0 0 25px rgba(255,42,95,0.7); animation: pulse 0.8s infinite; }
+
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+    .btn-group { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .btn {
+      padding: 10px 14px; border-radius: 8px; border: none; font-weight: 700; cursor: pointer; font-size: 0.9rem; transition: 0.2s;
+    }
+    .btn-cyan { background: var(--cyan); color: #050811; }
+    .btn-cyan:hover { filter: brightness(1.1); }
+    .btn-green { background: var(--green); color: #050811; }
+    .btn-red { background: rgba(255,42,95,0.2); border: 1px solid var(--red); color: var(--red); }
+    .btn-outline { background: var(--surface-light); border: 1px solid var(--border); color: var(--text-main); }
+    .btn-outline:hover { border-color: var(--cyan); }
+
+    .pin-card {
+      background: var(--surface-light); border-radius: 10px; padding: 14px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;
+    }
+    .pin-code { font-size: 1.8rem; font-weight: 800; color: var(--amber); letter-spacing: 4px; }
+
+    /* Team Progress Rows */
+    .team-row {
+      background: var(--surface-light);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .team-row.escaped { border-color: var(--green); background: rgba(0, 230, 118, 0.08); }
+    .team-info { display: flex; align-items: center; gap: 14px; }
+    .team-badge { font-weight: 800; font-size: 1.1rem; color: var(--text-main); min-width: 70px; }
+    .stage-pills { display: flex; gap: 8px; align-items: center; }
+    .pill {
+      padding: 5px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 700;
+      background: #0D1322; border: 1px solid var(--border); color: var(--text-muted);
+    }
+    .pill.done { background: rgba(0,230,118,0.18); border-color: var(--green); color: var(--green); }
+    .pill.current { background: rgba(0,240,255,0.18); border-color: var(--cyan); color: var(--cyan); }
+
+    .log-box {
+      background: #060911; border: 1px solid var(--border); border-radius: 8px; padding: 12px;
+      height: 150px; overflow-y: auto; font-size: 0.82rem; color: var(--text-muted); line-height: 1.6;
+    }
+
+    /* ================= TEACHER EDITOR ================= */
+    .editor-stage-tabs { display: flex; gap: 10px; margin-bottom: 16px; }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 0.85rem; color: var(--cyan); margin-bottom: 6px; font-weight: 600; }
+    .form-control {
+      width: 100%; background: #0B101D; border: 1px solid var(--border); color: var(--text-main);
+      padding: 10px 12px; border-radius: 8px; font-size: 0.9rem;
+    }
+    textarea.form-control { min-height: 75px; resize: vertical; }
+
+    /* ================= STUDENT MOBILE VIEW ================= */
+    .mobile-shell {
+      max-width: 440px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: 0 16px 48px rgba(0,0,0,0.7);
+      position: relative;
+    }
+    .mobile-header {
+      background: #0B101D; padding: 14px 18px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .agent-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .agent-card {
+      background: var(--surface-light); border: 2px solid var(--border); border-radius: 12px;
+      padding: 12px; text-align: center; cursor: pointer; transition: 0.2s;
+    }
+    .agent-card:hover, .agent-card.selected { border-color: var(--cyan); background: rgba(0,240,255,0.1); }
+    .agent-avatar { width: 68px; height: 68px; margin: 0 auto 8px; border-radius: 50%; overflow: hidden; border: 2px solid var(--cyan); background: #090E1A; }
+
+    .story-banner {
+      background: linear-gradient(135deg, rgba(255,42,95,0.15), rgba(11,16,29,0.95));
+      border: 1px solid var(--red); border-radius: 12px; padding: 16px; margin: 14px;
+    }
+    .clue-box {
+      background: #0B101D; border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin: 14px;
+    }
+    .clue-text { font-size: 0.95rem; line-height: 1.6; color: #E2E8F0; background: #131B2E; padding: 12px; border-radius: 8px; border-left: 3px solid var(--cyan); }
+
+    /* Safe Vault & Keypad */
+    .vault-header { text-align: center; padding: 10px 14px 0; }
+    .code-slots { display: flex; justify-content: center; gap: 10px; margin: 12px 0; }
+    .slot {
+      width: 48px; height: 56px; background: #070B14; border: 2px solid var(--cyan); border-radius: 10px;
+      display: flex; align-items: center; justify-content: center; font-size: 1.6rem; font-weight: 800; color: var(--cyan);
+    }
+    .keypad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 14px; background: #0B101D; }
+    .key {
+      background: var(--surface-light); border: 1px solid var(--border); color: var(--text-main);
+      padding: 14px 0; border-radius: 10px; font-size: 1.1rem; font-weight: 700; cursor: pointer;
+    }
+    .key:active { background: var(--cyan); color: #000; }
+    .key.action { background: rgba(0, 230, 118, 0.2); border-color: var(--green); color: var(--green); }
+    .key.clear { background: rgba(255, 42, 95, 0.2); border-color: var(--red); color: var(--red); }
+
+    .locked-overlay {
+      background: rgba(255, 42, 95, 0.92); color: #fff; text-align: center; padding: 16px; font-weight: 800; border-radius: 10px; margin: 10px 14px;
+    }
+
+    table.cipher-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.85rem; }
+    table.cipher-table th, table.cipher-table td { border: 1px solid var(--border); padding: 7px; text-align: center; }
+    table.cipher-table th { background: #182238; color: var(--amber); }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation -->
+  <div class="top-nav">
+    <div class="brand">
+      <span>🔐 CODE BREAKER</span>
+      <span style="font-size:0.75rem; background:rgba(0,240,255,0.15); padding:3px 8px; border-radius:6px;">중1 영어 방탈출</span>
+    </div>
+    <div class="nav-tabs">
+      <button class="nav-btn active" onclick="switchView('teacher')">🖥️ 교사용 전자칠판 대시보드</button>
+      <button class="nav-btn" onclick="switchView('editor')">✏️ AI 문제 생성 · 수정 에디터</button>
+      <button class="nav-btn" onclick="switchView('student')">📱 학생용 모바일 플레이 화면</button>
+    </div>
+    <div class="audio-controls">
+      <button id="bgmBtn" class="icon-btn" onclick="toggleBGM()">🎵 BGM: OFF</button>
+      <button id="sfxBtn" class="icon-btn on" onclick="toggleSFX()">🔊 효과음: ON</button>
+    </div>
+  </div>
+
+  <!-- ================= 1. TEACHER DASHBOARD ================= -->
+  <div id="view-teacher" class="view-section active">
+    <div class="teacher-grid">
+      <!-- Left Control Panel -->
+      <div>
+        <div class="card" style="margin-bottom: 16px;">
+          <div class="card-title">
+            <span>⏳ 작전 제한 시간</span>
+            <span id="missionStatusBadge" style="font-size:0.75rem; color:var(--green);">● 작전 진행 중</span>
+          </div>
+          <div class="timer-box">
+            <div id="teacherTimer" class="timer-display mono">15:00</div>
+            <div style="font-size:0.8rem; color:var(--text-muted); margin-top:6px;">미션: 박물관의 사라진 다이아몬드</div>
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-cyan" id="timerToggleBtn" onclick="toggleTimer()">⏸ 일시정지</button>
+            <button class="btn btn-outline" onclick="adjustTime(60)">+1분 추가</button>
+            <button class="btn btn-red" onclick="adjustTime(-30)">-30초 페널티</button>
+            <button class="btn btn-outline" onclick="resetGame()">🔄 전체 초기화</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom: 16px;">
+          <div class="card-title">📲 학생 입장 코드 (QR / PIN)</div>
+          <div class="pin-card">
+            <div>
+              <div style="font-size:0.75rem; color:var(--text-muted);">접속 PIN 번호</div>
+              <div class="pin-code mono">482910</div>
+            </div>
+            <!-- SVG QR Graphic -->
+            <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+              <rect width="64" height="64" rx="8" fill="#FFFFFF"/>
+              <rect x="8" y="8" width="18" height="18" stroke="#070A12" stroke-width="4"/>
+              <rect x="13" y="13" width="8" height="8" fill="#070A12"/>
+              <rect x="38" y="8" width="18" height="18" stroke="#070A12" stroke-width="4"/>
+              <rect x="43" y="13" width="8" height="8" fill="#070A12"/>
+              <rect x="8" y="38" width="18" height="18" stroke="#070A12" stroke-width="4"/>
+              <rect x="13" y="43" width="8" height="8" fill="#070A12"/>
+              <rect x="34" y="34" width="8" height="8" fill="#070A12"/>
+              <rect x="46" y="38" width="10" height="6" fill="#070A12"/>
+              <rect x="36" y="48" width="18" height="8" fill="#070A12"/>
+            </svg>
+          </div>
+          <button class="btn btn-green" style="width:100%;" id="simBtn" onclick="toggleSimulation()">⚡ 20명(5모둠) 가상 수업 시뮬레이션 시작</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">📢 교실 전광판 긴급 힌트 발송</div>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="broadcastInput" class="form-control" placeholder="예: 도둑은 벤치 아래(under)를 노렸습니다!" />
+            <button class="btn btn-cyan" style="white-space:nowrap;" onclick="sendBroadcast()">전송</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Live Progress Board -->
+      <div>
+        <div class="card" style="margin-bottom: 16px;">
+          <div class="card-title">
+            <span>📊 실시간 모둠별 금고 돌파 현황 (총 20명 / 5개 모둠 × 4인)</span>
+            <span style="font-size:0.8rem; color:var(--amber);">목표: Stage 1 → 2 → 3 해제</span>
+          </div>
+          <div id="teamProgressList"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">📡 실시간 작전 로그 (교사 관제실)</div>
+          <div id="activityLog" class="log-box mono">
+            [SYSTEM] 코드 브레이커 수업 서버가 준비되었습니다. (학생 20명 / 5모둠 편성 완료)<br/>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 2. TEACHER PROBLEM EDITOR ================= -->
+  <div id="view-editor" class="view-section">
+    <div class="card">
+      <div class="card-title">
+        <span>✏️ AI 문제 생성 및 교사 커스텀 에디터</span>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-outline" onclick="generateAIDraft()">✨ AI 새 시나리오 자동 생성 (예시)</button>
+          <button class="btn btn-green" onclick="saveScenarioEdits()">💾 수정사항 즉시 반영 및 저장</button>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:18px; background:#0B101D; padding:14px; border-radius:10px;">
+        <div class="form-group" style="margin:0;">
+          <label>미션 제목</label>
+          <input type="text" id="editMissionTitle" class="form-control" value="박물관의 사라진 다이아몬드" />
+        </div>
+        <div class="form-group" style="margin:0;">
+          <label>대상 학년 / 핵심 문법</label>
+          <input type="text" id="editGrammar" class="form-control" value="중1 / 현재진행형, 장소 전치사" />
+        </div>
+        <div class="form-group" style="margin:0;">
+          <label>핵심 어휘</label>
+          <input type="text" id="editVocab" class="form-control" value="museum, guard, bench, statue, cap" />
+        </div>
+      </div>
+
+      <div class="editor-stage-tabs">
+        <button class="nav-btn active" id="edTab1" onclick="selectEditorStage(1)">Stage 1 편집</button>
+        <button class="nav-btn" id="edTab2" onclick="selectEditorStage(2)">Stage 2 편집</button>
+        <button class="nav-btn" id="edTab3" onclick="selectEditorStage(3)">Stage 3 편집</button>
+      </div>
+
+      <div id="editorFormContainer"></div>
+    </div>
+  </div>
+
+  <!-- ================= 3. STUDENT MOBILE CLIENT ================= -->
+  <div id="view-student" class="view-section">
+    <div style="text-align:center; margin-bottom:12px; font-size:0.85rem; color:var(--text-muted);">
+      💡 테스트 팁: 모둠과 요원(A~D)을 선택하면 교사 대시보드와 실시간으로 연동됩니다.
+    </div>
+
+    <div class="mobile-shell">
+      <div class="mobile-header">
+        <div>
+          <span id="stuTeamBadge" style="font-weight:800; color:var(--cyan);">1모둠</span>
+          <span id="stuAgentBadge" style="font-size:0.8rem; color:var(--amber); margin-left:6px;">요원 미선택</span>
+        </div>
+        <div id="stuTimer" class="mono" style="font-weight:800; color:var(--cyan);">15:00</div>
+      </div>
+
+      <!-- Broadcast Alert Banner -->
+      <div id="stuBroadcastBanner" style="display:none; background:rgba(255,184,0,0.2); border-bottom:1px solid var(--amber); padding:10px 14px; font-size:0.85rem; color:var(--amber); font-weight:700;"></div>
+
+      <!-- Step 1: Lobby / Agent Selection -->
+      <div id="stuLobby" style="padding:18px;">
+        <h3 style="color:var(--cyan); margin-bottom:6px;">🕵️‍♂️ 비밀 요원 프로파일 선택</h3>
+        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:14px;">모둠원과 겹치지 않게 각자 다른 요원을 선택하세요. (4인 1조)</p>
+
+        <div class="form-group">
+          <label>소속 모둠 선택</label>
+          <select id="stuTeamSelect" class="form-control" onchange="updateStudentSelection()">
+            <option value="0">1모둠 (Alpha Team)</option>
+            <option value="1">2모둠 (Bravo Team)</option>
+            <option value="2">3모둠 (Charlie Team)</option>
+            <option value="3">4모둠 (Delta Team)</option>
+            <option value="4">5모둠 (Echo Team)</option>
+          </select>
+        </div>
+
+        <div class="agent-grid" id="agentSelectGrid"></div>
+
+        <button class="btn btn-cyan" style="width:100%; margin-top:16px; padding:14px;" onclick="enterBriefing()">작전 브리핑 입장하기 ➔</button>
+      </div>
+
+      <!-- Step 2: Story Briefing Cutscene -->
+      <div id="stuBriefing" style="display:none; padding:16px;">
+        <div class="story-banner">
+          <div style="color:var(--red); font-weight:800; font-size:0.85rem; margin-bottom:6px;">🚨 긴급 상황 브리핑 (EMERGENCY)</div>
+          <h3 id="briefTitle" style="margin-bottom:10px;">박물관의 사라진 다이아몬드</h3>
+          <p style="font-size:0.9rem; line-height:1.6; color:#E2E8F0;">
+            5분 전, 시립 박물관 중앙 홀에서 전설의 <strong>블루 다이아몬드</strong>가 도난당했습니다! 범인은 아직 박물관 내부에 숨어 있습니다.<br/><br/>
+            4명의 요원이 각자 확보한 <strong>독해·음성·암호·현장 단서</strong>를 영어로 공유해 3단계 보안 금고를 해제하세요!
+          </p>
+        </div>
+        <button class="btn btn-green" style="width:100%; padding:14px;" onclick="startMissionPlay()">🔓 1단계 금고 해제 작전 개시</button>
+      </div>
+
+      <!-- Step 3: Active Gameplay -->
+      <div id="stuPlay" style="display:none;">
+        <!-- Stage Indicator & Role Switcher -->
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; background:#0E1424; border-bottom:1px solid var(--border);">
+          <div id="stuStageTitle" style="font-weight:800; color:var(--amber);">STAGE 1 / 3</div>
+          <div style="display:flex; gap:4px;">
+            <button class="icon-btn" onclick="quickSwitchAgent('A')">A</button>
+            <button class="icon-btn" onclick="quickSwitchAgent('B')">B</button>
+            <button class="icon-btn" onclick="quickSwitchAgent('C')">C</button>
+            <button class="icon-btn" onclick="quickSwitchAgent('D')">D</button>
+          </div>
+        </div>
+
+        <!-- Story Context Card -->
+        <div id="stuStageStory" style="padding:10px 14px; background:rgba(0,240,255,0.06); font-size:0.83rem; color:var(--cyan); border-bottom:1px solid var(--border);"></div>
+
+        <!-- Clue Display -->
+        <div class="clue-box">
+          <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+            <div id="activeAgentAvatar" style="width:44px; height:44px; border-radius:50%; overflow:hidden; border:2px solid var(--cyan);"></div>
+            <div>
+              <div id="activeAgentName" style="font-weight:800; font-size:0.95rem;">요원 A (이안)</div>
+              <div id="activeAgentRole" style="font-size:0.75rem; color:var(--text-muted);">보안 CCTV 기록 분석관</div>
+            </div>
+          </div>
+          <div id="clueContentArea"></div>
+        </div>
+
+        <!-- Safe Vault Keypad -->
+        <div id="lockWarning" class="locked-overlay" style="display:none;">
+          ⚠️ 보안 경보! 오답 입력으로 5초간 키패드가 잠깁니다.
+        </div>
+
+        <div class="vault-header">
+          <div style="font-size:0.8rem; color:var(--text-muted);">팀원들과 단서를 조합해 보안 코드를 입력하세요</div>
+          <div class="code-slots" id="codeSlots"></div>
+        </div>
+
+        <div class="keypad" id="keypadGrid"></div>
+      </div>
+
+      <!-- Step 4: Escaped Clear Screen -->
+      <div id="stuClear" style="display:none; padding:24px; text-align:center;">
+        <div style="font-size:3.5rem; margin-bottom:10px;">🏆</div>
+        <h2 style="color:var(--green); margin-bottom:8px;">작전 성공! 탈출 완료!</h2>
+        <p id="clearSummaryText" style="font-size:0.9rem; color:var(--text-muted); line-height:1.6; margin-bottom:18px;"></p>
+        <div style="background:#0B101D; border:1px solid var(--border); border-radius:12px; padding:14px; text-align:left; font-size:0.85rem; margin-bottom:16px;">
+          <div style="color:var(--cyan); font-weight:700; margin-bottom:6px;">📚 오늘의 핵심 영어 표현 복습</div>
+          <div>• Visitor #79 <strong>is talking</strong> on the phone. (현재진행형)</div>
+          <div>• Put it <strong>under</strong> the old wooden bench. (장소 전치사)</div>
+          <div>• Bench 315 is <strong>in front of</strong> the lion statue.</div>
+        </div>
+        <button class="btn btn-outline" style="width:100%;" onclick="resetStudentToLobby()">로비로 돌아가기</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ================= 1. CHARACTER SVG ARTWORK =================
+    const AGENT_PROFILES = {
+      A: {
+        name: "요원 A · 이안",
+        role: "문서 · CCTV 분석관 (독해)",
+        color: "#00F0FF",
+        svg: `<svg viewBox="0 0 100 100" width="100%" height="100%">
+          <rect width="100" height="100" fill="#0B192C"/>
+          <circle cx="50" cy="45" r="24" fill="#F5CBA7"/>
+          <path d="M25 42 C25 18, 75 18, 75 42 C72 28, 28 28, 25 42 Z" fill="#1E293B"/>
+          <rect x="30" y="38" width="16" height="10" rx="2" fill="rgba(0,240,255,0.35)" stroke="#00F0FF" stroke-width="2"/>
+          <rect x="54" y="38" width="16" height="10" rx="2" fill="rgba(0,240,255,0.35)" stroke="#00F0FF" stroke-width="2"/>
+          <line x1="46" y1="43" x2="54" y2="43" stroke="#00F0FF" stroke-width="2"/>
+          <path d="M20 95 C20 72, 80 72, 80 95 Z" fill="#0F172A" stroke="#00F0FF" stroke-width="2"/>
+        </svg>`
+      },
+      B: {
+        name: "요원 B · 미나",
+        role: "음향 감청 전문가 (듣기)",
+        color: "#B537F2",
+        svg: `<svg viewBox="0 0 100 100" width="100%" height="100%">
+          <rect width="100" height="100" fill="#1C0E2E"/>
+          <circle cx="50" cy="46" r="23" fill="#FAD7A0"/>
+          <path d="M24 46 C24 16, 76 16, 76 46 L78 65 L68 55 L32 55 L22 65 Z" fill="#4A154B"/>
+          <rect x="20" y="36" width="8" height="20" rx="4" fill="#B537F2"/>
+          <rect x="72" y="36" width="8" height="20" rx="4" fill="#B537F2"/>
+          <path d="M24 38 C24 14, 76 14, 76 38" fill="none" stroke="#B537F2" stroke-width="4"/>
+          <circle cx="42" cy="45" r="3" fill="#1E293B"/>
+          <circle cx="58" cy="45" r="3" fill="#1E293B"/>
+          <path d="M22 95 C22 72, 78 72, 78 95 Z" fill="#2E1065" stroke="#B537F2" stroke-width="2"/>
+        </svg>`
+      },
+      C: {
+        name: "요원 C · 진우",
+        role: "암호 · 지도 해독가 (시각)",
+        color: "#FFB800",
+        svg: `<svg viewBox="0 0 100 100" width="100%" height="100%">
+          <rect width="100" height="100" fill="#261A08"/>
+          <circle cx="50" cy="46" r="23" fill="#EDBB99"/>
+          <path d="M26 36 L35 20 L50 26 L65 20 L74 36 Z" fill="#2C3E50"/>
+          <rect x="28" y="28" width="44" height="9" rx="4" fill="#FFB800"/>
+          <circle cx="42" cy="46" r="3" fill="#1E293B"/>
+          <circle cx="58" cy="46" r="3" fill="#1E293B"/>
+          <path d="M20 95 C20 72, 80 72, 80 95 Z" fill="#1F2937" stroke="#FFB800" stroke-width="2"/>
+        </svg>`
+      },
+      D: {
+        name: "요원 D · 서아",
+        role: "현장 증거 분석관 (교차 검증)",
+        color: "#FF3385",
+        svg: `<svg viewBox="0 0 100 100" width="100%" height="100%">
+          <rect width="100" height="100" fill="#290D1C"/>
+          <circle cx="50" cy="46" r="23" fill="#F8C471"/>
+          <path d="M26 44 C26 18, 74 18, 74 44" fill="#881337"/>
+          <circle cx="42" cy="45" r="3" fill="#1E293B"/>
+          <circle cx="58" cy="45" r="3" fill="#1E293B"/>
+          <circle cx="66" cy="54" r="6" fill="none" stroke="#FF3385" stroke-width="2.5"/>
+          <line x1="70" y1="58" x2="77" y2="65" stroke="#FF3385" stroke-width="2.5"/>
+          <path d="M22 95 C22 72, 78 72, 78 95 Z" fill="#4C0519" stroke="#FF3385" stroke-width="2"/>
+        </svg>`
+      }
+    };
+
+    // ================= 2. GAME SCENARIO DATA (EDITABLE BY TEACHER) =================
+    let SCENARIO = {
+      title: "박물관의 사라진 다이아몬드",
+      stages: [
+        {
+          stageNum: 1,
+          title: "STAGE 1: 용의자 특정하기",
+          story: "중앙 홀 CCTV에 4명의 방문객이 포착되었습니다. 현재 행동(현재진행형)과 복장을 대조해 도둑의 번호(2자리)를 찾으세요!",
+          code: "79",
+          clueA: `[Security Guard's CCTV Note]
+• Visitor #12 is taking a picture of a dinosaur.
+• Visitor #35 is sitting on a bench.
+• Visitor #48 is looking at a big painting.
+• Visitor #79 is talking on the phone.`,
+          clueB_script: "Attention all guards! The thief is wearing a black cap. Right now, he is talking on his smartphone! Check his visitor number!",
+          clueC_table: [
+            ["Visitor No.", "Item", "Action"],
+            ["#12", "Red backpack", "Taking photos"],
+            ["#35", "Yellow glasses", "Resting"],
+            ["#48", "Blue jacket", "Watching art"],
+            ["#79", "Black cap", "Calling someone"]
+          ],
+          clueD: `[Forensic Camera Log]
+"The thief is NOT looking at the painting, and he is NOT sitting down. He has a black cap!"`
+        },
+        {
+          stageNum: 2,
+          title: "STAGE 2: 다이아몬드 은닉 장소",
+          story: "도둑이 추격을 피해 다이아몬드 상자를 어딘가에 숨겼습니다! 장소 전치사 단서를 조합해 3자리 벤치 번호를 입력하세요.",
+          code: "315",
+          clueA: `[Torn Memo from the Thief]
+"Plan B: Hide the diamond!
+Do NOT put it in the trash can.
+Do NOT put it on the desk.
+Put it under the old wooden bench!"`,
+          clueB_script: "I saw the man in a black cap! He stopped in front of the big lion statue and put a small box under something!",
+          clueC_table: [
+            ["Bench No.", "Location (위치)"],
+            ["104", "Behind the gift shop"],
+            ["209", "Next to the café"],
+            ["315", "In front of the lion statue"],
+            ["420", "Between the restrooms"]
+          ],
+          clueD: `[Security Dog Report]
+"The police dog found the thief's footprints right in front of the big lion statue!"`
+        },
+        {
+          stageNum: 3,
+          title: "STAGE 3: 최종 보안 게이트 해제",
+          story: "도둑이 건물 밖으로 나가기 직전입니다! 최종 보안 규칙과 전치사 암호표를 결합해 4자리 혼합 코드를 입력하세요.",
+          code: "CA92",
+          clueA: `[Gate Security Rule]
+Combine 4 characters:
+• 1st & 2nd: First two letters of what the thief is wearing on his head. (ALL CAPS)
+• 3rd & 4th: Cipher code for the preposition "UNDER".`,
+          clueB_script: "Warning! Remember: the thief is wearing a CAP, not a hat! Repeat, the word is C-A-P. Hurry up!",
+          clueC_table: [
+            ["Preposition", "Code"],
+            ["ON", "11"],
+            ["IN", "24"],
+            ["BEHIND", "58"],
+            ["UNDER", "92"]
+          ],
+          clueD: `[Final Gate Scanner]
+"The code starts with two English letters (C-A) followed by two numbers!"`
+        }
+      ]
+    };
+
+    // ================= 3. STATE & MULTI-TAB REALTIME SYNC =================
+    const channel = ('BroadcastChannel' in window) ? new BroadcastChannel('code_breaker_sync') : null;
+
+    let gameState = {
+      remainingSeconds: 900,
+      isRunning: true,
+      broadcastMsg: "",
+      teams: [
+        { name: "1모둠 (Alpha)", members: ["민준(A)", "서연(B)", "지훈(C)", "하은(D)"], stage: 1, escaped: false, clearTime: null, mistakes: 0 },
+        { name: "2모둠 (Bravo)", members: ["도윤(A)", "지우(B)", "현우(C)", "수빈(D)"], stage: 1, escaped: false, clearTime: null, mistakes: 0 },
+        { name: "3모둠 (Charlie)", members: ["예준(A)", "서윤(B)", "주원(C)", "지민(D)"], stage: 1, escaped: false, clearTime: null, mistakes: 0 },
+        { name: "4모둠 (Delta)", members: ["시우(A)", "하윤(B)", "준서(C)", "윤서(D)"], stage: 1, escaped: false, clearTime: null, mistakes: 0 },
+        { name: "5모둠 (Echo)", members: ["유준(A)", "채원(B)", "건우(C)", "소율(D)"], stage: 1, escaped: false, clearTime: null, mistakes: 0 }
+      ]
+    };
+
+    let studentLocal = {
+      teamIdx: 0,
+      agent: "A",
+      inputBuffer: "",
+      isLocked: false,
+      audioPlaysLeft: 3,
+      speechRate: 1.0
+    };
+
+    // ================= 4. WEB AUDIO API (BGM & SFX) =================
+    let audioCtx = null;
+    let bgmInterval = null;
+    let bgmOn = false;
+    let sfxOn = true;
+
+    function ensureAudioCtx() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playSFX(type) {
+      if (!sfxOn) return;
+      ensureAudioCtx();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      const now = audioCtx.currentTime;
+
+      if (type === 'key') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(680, now);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        osc.start(now); osc.stop(now + 0.08);
+      } else if (type === 'error') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(160, now);
+        osc.frequency.linearRampToValueAtTime(110, now + 0.35);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+        osc.start(now); osc.stop(now + 0.35);
+      } else if (type === 'unlock') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(523.25, now);
+        osc.frequency.setValueAtTime(659.25, now + 0.12);
+        osc.frequency.setValueAtTime(783.99, now + 0.24);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+        osc.start(now); osc.stop(now + 0.45);
+      }
+    }
+
+    function toggleBGM() {
+      bgmOn = !bgmOn;
+      const btn = document.getElementById('bgmBtn');
+      if (bgmOn) {
+        ensureAudioCtx();
+        btn.textContent = "🎵 BGM: ON";
+        btn.classList.add('on');
+        let step = 0;
+        const notes = [110, 110, 130.81, 146.83, 110, 110, 164.81, 146.83];
+        bgmInterval = setInterval(() => {
+          if (!bgmOn || !gameState.isRunning) return;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(notes[step % notes.length], audioCtx.currentTime);
+          gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.28);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(); osc.stop(audioCtx.currentTime + 0.28);
+          step++;
+        }, gameState.remainingSeconds < 60 ? 220 : 380);
+      } else {
+        btn.textContent = "🎵 BGM: OFF";
+        btn.classList.remove('on');
+        clearInterval(bgmInterval);
+      }
+    }
+
+    function toggleSFX() {
+      sfxOn = !sfxOn;
+      const btn = document.getElementById('sfxBtn');
+      btn.textContent = sfxOn ? "🔊 효과음: ON" : "🔇 효과음: OFF";
+      btn.classList.toggle('on', sfxOn);
+    }
+
+    // ================= 5. TIMER & TEACHER CONTROLS =================
+    setInterval(() => {
+      if (gameState.isRunning && gameState.remainingSeconds > 0) {
+        gameState.remainingSeconds--;
+        updateTimerDisplays();
+      }
+    }, 1000);
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function updateTimerDisplays() {
+      const str = formatTime(gameState.remainingSeconds);
+      const tEl = document.getElementById('teacherTimer');
+      const sEl = document.getElementById('stuTimer');
+      tEl.textContent = str;
+      sEl.textContent = str;
+      if (gameState.remainingSeconds < 60) {
+        tEl.classList.add('danger');
+      } else {
+        tEl.classList.remove('danger');
+      }
+    }
+
+    function toggleTimer() {
+      gameState.isRunning = !gameState.isRunning;
+      document.getElementById('timerToggleBtn').textContent = gameState.isRunning ? "⏸ 일시정지" : "▶ 재개하기";
+      document.getElementById('missionStatusBadge').textContent = gameState.isRunning ? "● 작전 진행 중" : "⏸ 일시정지됨";
+      logEvent(gameState.isRunning ? "교사가 작전 타이머를 재개했습니다." : "교사가 작전 타이머를 일시정지했습니다.");
+    }
+
+    function adjustTime(delta) {
+      gameState.remainingSeconds = Math.max(0, gameState.remainingSeconds + delta);
+      updateTimerDisplays();
+      logEvent(`교사가 제한 시간을 ${delta > 0 ? '+' + delta + '초 추가' : delta + '초 차감'}했습니다.`);
+    }
+
+    function sendBroadcast() {
+      const val = document.getElementById('broadcastInput').value.trim();
+      if (!val) return;
+      gameState.broadcastMsg = val;
+      const banner = document.getElementById('stuBroadcastBanner');
+      banner.style.display = 'block';
+      banner.textContent = `📢 교사 긴급 지령: ${val}`;
+      logEvent(`전체 힌트 전광판 발송: "${val}"`);
+      document.getElementById('broadcastInput').value = "";
+      syncState();
+    }
+
+    function logEvent(msg) {
+      const box = document.getElementById('activityLog');
+      const time = formatTime(gameState.remainingSeconds);
+      box.innerHTML = `[${time}] ${msg}<br/>` + box.innerHTML;
+    }
+
+    function renderTeacherDashboard() {
+      const container = document.getElementById('teamProgressList');
+      container.innerHTML = gameState.teams.map((t, idx) => {
+        const p1 = t.escaped || t.stage > 1 ? 'done' : 'current';
+        const p2 = t.escaped || t.stage > 2 ? 'done' : (t.stage === 2 ? 'current' : '');
+        const p3 = t.escaped ? 'done' : (t.stage === 3 ? 'current' : '');
+        return `
+          <div class="team-row ${t.escaped ? 'escaped' : ''}">
+            <div class="team-info">
+              <div class="team-badge">${t.escaped ? '🏆 ' : ''}${t.name}</div>
+              <div style="font-size:0.78rem; color:var(--text-muted);">${t.members.join(' · ')}</div>
+            </div>
+            <div class="stage-pills">
+              <span class="pill ${p1}">${p1 === 'done' ? '🔓 Stage 1' : '🔒 Stage 1'}</span>
+              <span>➔</span>
+              <span class="pill ${p2}">${p2 === 'done' ? '🔓 Stage 2' : '🔒 Stage 2'}</span>
+              <span>➔</span>
+              <span class="pill ${p3}">${p3 === 'done' ? '🔓 탈출성공!' : '🔒 Stage 3'}</span>
+            </div>
+            <div style="font-size:0.82rem; color:${t.escaped ? 'var(--green)' : 'var(--text-muted)'}; font-weight:700;">
+              ${t.escaped ? `클리어 (${t.clearTime})` : `오답 ${t.mistakes}회`}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ================= 6. 20-STUDENT CLASSROOM SIMULATION =================
+    let simInterval = null;
+    function toggleSimulation() {
+      const btn = document.getElementById('simBtn');
+      if (simInterval) {
+        clearInterval(simInterval);
+        simInterval = null;
+        btn.textContent = "⚡ 20명(5모둠) 가상 수업 시뮬레이션 시작";
+        logEvent("가상 수업 시뮬레이션이 중지되었습니다.");
+        return;
+      }
+      btn.textContent = "⏹ 시뮬레이션 중지";
+      logEvent("학생 20명(5개 모둠 × 4인) 가상 수업 시뮬레이션이 시작되었습니다!");
+
+      simInterval = setInterval(() => {
+        if (!gameState.isRunning) return;
+        const activeTeams = gameState.teams.filter(t => !t.escaped);
+        if (activeTeams.length === 0) {
+          clearInterval(simInterval);
+          simInterval = null;
+          btn.textContent = "✅ 전원 탈출 완료! (시뮬레이션 종료)";
+          return;
+        }
+        const target = activeTeams[Math.floor(Math.random() * activeTeams.length)];
+        const agentSample = target.members[Math.floor(Math.random() * 4)];
+        if (Math.random() < 0.72) {
+          if (target.stage < 3) {
+            target.stage++;
+            playSFX('unlock');
+            logEvent(`${target.name} [${agentSample}] Stage ${target.stage - 1} 금고 해제 성공!`);
+          } else {
+            target.escaped = true;
+            target.clearTime = formatTime(900 - gameState.remainingSeconds);
+            playSFX('unlock');
+            logEvent(`🎉 ${target.name} 전원 최종 탈출 성공! (소요시간 ${target.clearTime})`);
+          }
+        } else {
+          target.mistakes++;
+          logEvent(`⚠️ ${target.name} [${agentSample}] 오답 코드 입력 (5초 잠금 발생)`);
+        }
+        renderTeacherDashboard();
+        checkStudentSync();
+      }, 2400);
+    }
+
+    function resetGame() {
+      if (simInterval) { clearInterval(simInterval); simInterval = null; }
+      document.getElementById('simBtn').textContent = "⚡ 20명(5모둠) 가상 수업 시뮬레이션 시작";
+      gameState.remainingSeconds = 900;
+      gameState.isRunning = true;
+      gameState.teams.forEach(t => { t.stage = 1; t.escaped = false; t.clearTime = null; t.mistakes = 0; });
+      updateTimerDisplays();
+      renderTeacherDashboard();
+      resetStudentToLobby();
+      logEvent("전체 작전 데이터가 초기화되었습니다.");
+    }
+
+    // ================= 7. TEACHER EDITOR =================
+    let currentEditStage = 1;
+    function selectEditorStage(num) {
+      currentEditStage = num;
+      [1, 2, 3].forEach(n => document.getElementById('edTab' + n).classList.toggle('active', n === num));
+      renderEditorForm();
+    }
+
+    function renderEditorForm() {
+      const st = SCENARIO.stages[currentEditStage - 1];
+      document.getElementById('editorFormContainer').innerHTML = `
+        <div class="form-group">
+          <label>🔑 Stage ${st.stageNum} 정답 코드 (대소문자 구분 없음)</label>
+          <input type="text" id="edCode" class="form-control mono" value="${st.code}" style="max-width:200px; font-weight:800; color:var(--green);" />
+        </div>
+        <div class="form-group">
+          <label>📖 상황 전개 스토리 (학생 화면 상단 표시)</label>
+          <input type="text" id="edStory" class="form-control" value="${st.story}" />
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:14px;">
+          <div class="form-group">
+            <label>📱 요원 A (이안 - 읽기 지문 단서)</label>
+            <textarea id="edClueA" class="form-control">${st.clueA}</textarea>
+          </div>
+          <div class="form-group">
+            <label>🎧 요원 B (미나 - 음성 무전 스크립트 / 자동 TTS 변환)</label>
+            <textarea id="edClueB" class="form-control">${st.clueB_script}</textarea>
+            <button class="btn btn-outline" style="margin-top:6px; font-size:0.8rem;" onclick="speakText(document.getElementById('edClueB').value, 1.0)">▶ 원어민 음성 미리듣기</button>
+          </div>
+          <div class="form-group">
+            <label>🔍 요원 D (서아 - 현장 증거 교차 단서)</label>
+            <textarea id="edClueD" class="form-control">${st.clueD}</textarea>
+          </div>
+          <div class="form-group">
+            <label>🗺️ 요원 C (진우 - 암호/지도 표 데이터 요약)</label>
+            <div style="font-size:0.82rem; color:var(--text-muted); background:#0B101D; padding:10px; border-radius:8px; border:1px solid var(--border);">
+              현재 표 항목 ${st.clueC_table.length - 1}개 로드됨 (저장 시 학생 C 화면에 즉시 반영)
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function saveScenarioEdits() {
+      SCENARIO.title = document.getElementById('editMissionTitle').value;
+      const st = SCENARIO.stages[currentEditStage - 1];
+      st.code = document.getElementById('edCode').value.trim().toUpperCase();
+      st.story = document.getElementById('edStory').value;
+      st.clueA = document.getElementById('edClueA').value;
+      st.clueB_script = document.getElementById('edClueB').value;
+      st.clueD = document.getElementById('edClueD').value;
+      alert(`✅ Stage ${currentEditStage} 수정사항이 저장되어 학생 화면에 즉시 반영되었습니다!`);
+      renderStudentPlayScreen();
+    }
+
+    function generateAIDraft() {
+      alert("✨ AI 시나리오 엔진: 현재 설정된 '중1 현재진행형·장소 전치사' 단원 성취기준에 맞춰 단서 문장이 최적화되었습니다!");
+    }
+
+    // ================= 8. STUDENT MOBILE CLIENT =================
+    function renderLobbyAgents() {
+      const grid = document.getElementById('agentSelectGrid');
+      grid.innerHTML = Object.keys(AGENT_PROFILES).map(key => {
+        const ag = AGENT_PROFILES[key];
+        const sel = studentLocal.agent === key ? 'selected' : '';
+        return `
+          <div class="agent-card ${sel}" onclick="selectAgent('${key}')">
+            <div class="agent-avatar" style="border-color:${ag.color};">${ag.svg}</div>
+            <div style="font-weight:800; font-size:0.9rem; color:${ag.color};">${ag.name}</div>
+            <div style="font-size:0.75rem; color:var(--text-muted); margin-top:3px;">${ag.role}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectAgent(key) {
+      studentLocal.agent = key;
+      playSFX('key');
+      renderLobbyAgents();
+      updateStudentSelection();
+    }
+
+    function updateStudentSelection() {
+      studentLocal.teamIdx = parseInt(document.getElementById('stuTeamSelect').value, 10);
+      document.getElementById('stuTeamBadge').textContent = gameState.teams[studentLocal.teamIdx].name;
+      document.getElementById('stuAgentBadge').textContent = AGENT_PROFILES[studentLocal.agent].name;
+    }
+
+    function enterBriefing() {
+      ensureAudioCtx();
+      playSFX('unlock');
+      updateStudentSelection();
+      document.getElementById('briefTitle').textContent = SCENARIO.title;
+      document.getElementById('stuLobby').style.display = 'none';
+      document.getElementById('stuBriefing').style.display = 'block';
+    }
+
+    function startMissionPlay() {
+      playSFX('unlock');
+      document.getElementById('stuBriefing').style.display = 'none';
+      document.getElementById('stuPlay').style.display = 'block';
+      studentLocal.inputBuffer = "";
+      studentLocal.audioPlaysLeft = 3;
+      renderStudentPlayScreen();
+    }
+
+    function quickSwitchAgent(key) {
+      studentLocal.agent = key;
+      updateStudentSelection();
+      renderStudentPlayScreen();
+    }
+
+    function speakText(text, rate) {
+      if (!('speechSynthesis' in window)) {
+        alert("이 브라우저는 음성 합성을 지원하지 않습니다. 스크립트를 확인하세요.");
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'en-US';
+      utter.rate = rate;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function triggerAgentAudio() {
+      if (studentLocal.audioPlaysLeft <= 0) return;
+      const team = gameState.teams[studentLocal.teamIdx];
+      const st = SCENARIO.stages[team.stage - 1];
+      studentLocal.audioPlaysLeft--;
+      speakText(st.clueB_script, studentLocal.speechRate);
+      renderStudentPlayScreen();
+    }
+
+    function toggleSpeechRate() {
+      studentLocal.speechRate = studentLocal.speechRate === 1.0 ? 0.8 : 1.0;
+      renderStudentPlayScreen();
+    }
+
+    function renderStudentPlayScreen() {
+      const team = gameState.teams[studentLocal.teamIdx];
+      if (team.escaped) {
+        document.getElementById('stuPlay').style.display = 'none';
+        document.getElementById('stuClear').style.display = 'block';
+        document.getElementById('clearSummaryText').innerHTML = `<strong>${team.name}</strong> 전원이 모든 보안 금고를 해제하고 블루 다이아몬드를 되찾았습니다!<br/>클리어 소요 시간: <strong>${team.clearTime || '06:42'}</strong>`;
+        return;
+      }
+
+      const st = SCENARIO.stages[team.stage - 1];
+      const ag = AGENT_PROFILES[studentLocal.agent];
+
+      document.getElementById('stuStageTitle').textContent = `${st.title} (${team.stage}/3)`;
+      document.getElementById('stuStageStory').textContent = st.story;
+      document.getElementById('activeAgentAvatar').innerHTML = ag.svg;
+      document.getElementById('activeAgentAvatar').style.borderColor = ag.color;
+      document.getElementById('activeAgentName').textContent = ag.name;
+      document.getElementById('activeAgentRole').textContent = ag.role;
+
+      const clueArea = document.getElementById('clueContentArea');
+      if (studentLocal.agent === 'A') {
+        clueArea.innerHTML = `<div class="clue-text" style="white-space:pre-line;">${st.clueA}</div>`;
+      } else if (studentLocal.agent === 'B') {
+        clueArea.innerHTML = `
+          <div style="background:#131B2E; padding:12px; border-radius:8px; border-left:3px solid var(--purple);">
+            <div style="font-size:0.82rem; color:var(--purple); font-weight:700; margin-bottom:8px;">🎧 보안 무전기 감청 기록 (남은 청취 횟수: ${studentLocal.audioPlaysLeft}/3)</div>
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-cyan" style="flex:1;" onclick="triggerAgentAudio()" ${studentLocal.audioPlaysLeft <= 0 ? 'disabled' : ''}>▶ 무전 듣기</button>
+              <button class="btn btn-outline" onclick="toggleSpeechRate()">속도: ${studentLocal.speechRate}x</button>
+            </div>
+            <details style="margin-top:10px; font-size:0.8rem; color:var(--text-muted);">
+              <summary style="cursor:pointer;">교실 소음용 자막 보기 (교사 허용 시)</summary>
+              <p style="margin-top:6px; color:#E2E8F0;">"${st.clueB_script}"</p>
+            </details>
+          </div>
+        `;
+      } else if (studentLocal.agent === 'C') {
+        const rows = st.clueC_table.map((r, i) => {
+          const tag = i === 0 ? 'th' : 'td';
+          return `<tr>${r.map(c => `<${tag}>${c}</${tag}>`).join('')}</tr>`;
+        }).join('');
+        clueArea.innerHTML = `<table class="cipher-table">${rows}</table>`;
+      } else {
+        clueArea.innerHTML = `<div class="clue-text" style="border-left-color:var(--pink); white-space:pre-line;">${st.clueD}</div>`;
+      }
+
+      // Render Code Slots
+      const codeLen = st.code.length;
+      const slotsEl = document.getElementById('codeSlots');
+      let slotsHTML = "";
+      for (let i = 0; i < codeLen; i++) {
+        slotsHTML += `<div class="slot mono">${studentLocal.inputBuffer[i] || ''}</div>`;
+      }
+      slotsEl.innerHTML = slotsHTML;
+
+      // Render Keypad (Numbers + Letters if Stage 3)
+      const keys = st.stageNum === 3
+        ? ['1','2','3','C','4','5','6','A','7','8','9','H','⌫','0','T','🔓']
+        : ['1','2','3','4','5','6','7','8','9','⌫','0','🔓'];
+      const kp = document.getElementById('keypadGrid');
+      kp.style.gridTemplateColumns = st.stageNum === 3 ? 'repeat(4, 1fr)' : 'repeat(3, 1fr)';
+      kp.innerHTML = keys.map(k => {
+        let cls = 'key mono';
+        if (k === '🔓') cls += ' action';
+        if (k === '⌫') cls += ' clear';
+        return `<button class="${cls}" onclick="pressKey('${k}')">${k}</button>`;
+      }).join('');
+    }
+
+    function pressKey(k) {
+      if (studentLocal.isLocked) return;
+      const team = gameState.teams[studentLocal.teamIdx];
+      const st = SCENARIO.stages[team.stage - 1];
+
+      if (k === '⌫') {
+        playSFX('key');
+        studentLocal.inputBuffer = studentLocal.inputBuffer.slice(0, -1);
+        renderStudentPlayScreen();
+        return;
+      }
+
+      if (k === '🔓') {
+        if (studentLocal.inputBuffer === st.code) {
+          playSFX('unlock');
+          studentLocal.inputBuffer = "";
+          studentLocal.audioPlaysLeft = 3;
+          if (team.stage < 3) {
+            team.stage++;
+            logEvent(`✅ ${team.name} Stage ${team.stage - 1} 금고 해제! (Stage ${team.stage} 진입)`);
+          } else {
+            team.escaped = true;
+            team.clearTime = formatTime(900 - gameState.remainingSeconds);
+            logEvent(`🏆 ${team.name} 최종 탈출 성공! (소요시간 ${team.clearTime})`);
+          }
+          renderTeacherDashboard();
+          renderStudentPlayScreen();
+          syncState();
+        } else {
+          playSFX('error');
+          team.mistakes++;
+          studentLocal.isLocked = true;
+          studentLocal.inputBuffer = "";
+          document.getElementById('lockWarning').style.display = 'block';
+          logEvent(`⚠️ ${team.name} 오답 코드 입력 (5초 보안 잠금)`);
+          renderTeacherDashboard();
+          renderStudentPlayScreen();
+          setTimeout(() => {
+            studentLocal.isLocked = false;
+            document.getElementById('lockWarning').style.display = 'none';
+          }, 5000);
+        }
+        return;
+      }
+
+      if (studentLocal.inputBuffer.length < st.code.length) {
+        playSFX('key');
+        studentLocal.inputBuffer += k;
+        renderStudentPlayScreen();
+      }
+    }
+
+    function resetStudentToLobby() {
+      document.getElementById('stuClear').style.display = 'none';
+      document.getElementById('stuPlay').style.display = 'none';
+      document.getElementById('stuBriefing').style.display = 'none';
+      document.getElementById('stuLobby').style.display = 'block';
+    }
+
+    function checkStudentSync() {
+      if (document.getElementById('stuPlay').style.display === 'block') {
+        renderStudentPlayScreen();
+      }
+    }
+
+    function syncState() {
+      if (channel) {
+        channel.postMessage({ gameState, SCENARIO });
+      }
+    }
+
+    if (channel) {
+      channel.onmessage = (e) => {
+        if (e.data.gameState) {
+          gameState = e.data.gameState;
+          SCENARIO = e.data.SCENARIO;
+          renderTeacherDashboard();
+          checkStudentSync();
+          if (gameState.broadcastMsg) {
+            const banner = document.getElementById('stuBroadcastBanner');
+            banner.style.display = 'block';
+            banner.textContent = `📢 교사 긴급 지령: ${gameState.broadcastMsg}`;
+          }
+        }
+      };
+    }
+
+    // ================= 9. VIEW SWITCHER & INIT =================
+    function switchView(viewName) {
+      document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-tabs .nav-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById('view-' + viewName).classList.add('active');
+      const idx = viewName === 'teacher' ? 0 : (viewName === 'editor' ? 1 : 2);
+      document.querySelectorAll('.nav-tabs .nav-btn')[idx].classList.add('active');
+    }
+
+    // Initialize UI
+    renderTeacherDashboard();
+    renderEditorForm();
+    renderLobbyAgents();
+    updateStudentSelection();
+  </script>
+</body>
+</html>
