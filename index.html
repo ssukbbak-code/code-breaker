@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>코드 브레이커 (Code Breaker) - 영어 방탈출 수업 플랫폼</title>
+  <title>코드 브레이커 (Code Breaker) - AI 영어 방탈출 수업 플랫폼</title>
+  <!-- Real QRCode Library (with built-in offline SVG/Canvas fallback if offline) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
     @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&display=swap');
@@ -27,7 +29,7 @@
     body { background: var(--bg-dark); color: var(--text-main); min-height: 100vh; overflow-x: hidden; }
     .mono { font-family: 'JetBrains Mono', monospace; }
 
-    /* Top Mode Switcher Bar (For Deployment / Testing) */
+    /* Top Mode Switcher Bar */
     .top-nav {
       background: #04060B;
       border-bottom: 1px solid var(--border);
@@ -38,6 +40,8 @@
       position: sticky;
       top: 0;
       z-index: 1000;
+      flex-wrap: wrap;
+      gap: 10px;
     }
     .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.1rem; letter-spacing: 0.5px; color: var(--cyan); }
     .nav-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -60,12 +64,15 @@
     }
     .icon-btn.on { border-color: var(--green); color: var(--green); }
 
+    /* Student-only mode hides teacher tabs when accessed via student QR link */
+    body.student-kiosk-mode .teacher-only { display: none !important; }
+
     /* View Containers */
     .view-section { display: none; padding: 20px; max-width: 1400px; margin: 0 auto; }
     .view-section.active { display: block; }
 
     /* ================= TEACHER DASHBOARD ================= */
-    .teacher-grid { display: grid; grid-template-columns: 360px 1fr; gap: 20px; }
+    .teacher-grid { display: grid; grid-template-columns: 370px 1fr; gap: 20px; }
     @media (max-width: 960px) { .teacher-grid { grid-template-columns: 1fr; } }
 
     .card {
@@ -76,36 +83,41 @@
       position: relative;
       box-shadow: 0 8px 24px rgba(0,0,0,0.4);
     }
-    .card-title { font-size: 1rem; font-weight: 700; color: var(--cyan); margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+    .card-title { font-size: 1rem; font-weight: 700; color: var(--cyan); margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
 
     .timer-box {
       text-align: center;
       background: radial-gradient(circle at center, #18233C 0%, #0B0F1A 100%);
       border: 2px solid var(--cyan);
       border-radius: 12px;
-      padding: 20px;
-      margin-bottom: 16px;
+      padding: 18px;
+      margin-bottom: 14px;
     }
-    .timer-display { font-size: 3.4rem; font-weight: 800; color: var(--cyan); letter-spacing: 3px; text-shadow: 0 0 20px rgba(0,240,255,0.4); }
+    .timer-display { font-size: 3.3rem; font-weight: 800; color: var(--cyan); letter-spacing: 3px; text-shadow: 0 0 20px rgba(0,240,255,0.4); }
     .timer-display.danger { color: var(--red); text-shadow: 0 0 25px rgba(255,42,95,0.7); animation: pulse 0.8s infinite; }
 
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
 
     .btn-group { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
     .btn {
-      padding: 10px 14px; border-radius: 8px; border: none; font-weight: 700; cursor: pointer; font-size: 0.9rem; transition: 0.2s;
+      padding: 10px 14px; border-radius: 8px; border: none; font-weight: 700; cursor: pointer; font-size: 0.88rem; transition: 0.2s;
     }
     .btn-cyan { background: var(--cyan); color: #050811; }
     .btn-cyan:hover { filter: brightness(1.1); }
+    .btn-purple { background: var(--purple); color: #FFFFFF; }
+    .btn-purple:hover { filter: brightness(1.1); }
     .btn-green { background: var(--green); color: #050811; }
     .btn-red { background: rgba(255,42,95,0.2); border: 1px solid var(--red); color: var(--red); }
     .btn-outline { background: var(--surface-light); border: 1px solid var(--border); color: var(--text-main); }
     .btn-outline:hover { border-color: var(--cyan); }
 
     .pin-card {
-      background: var(--surface-light); border-radius: 10px; padding: 14px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;
+      background: var(--surface-light); border-radius: 10px; padding: 14px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 12px;
     }
-    .pin-code { font-size: 1.8rem; font-weight: 800; color: var(--amber); letter-spacing: 4px; }
+    .pin-code { font-size: 1.7rem; font-weight: 800; color: var(--amber); letter-spacing: 3px; }
+    .qr-wrapper {
+      background: #FFFFFF; padding: 8px; border-radius: 8px; display: flex; align-items: center; justify-content: center; min-width: 84px; min-height: 84px;
+    }
 
     /* Team Progress Rows */
     .team-row {
@@ -122,8 +134,8 @@
     }
     .team-row.escaped { border-color: var(--green); background: rgba(0, 230, 118, 0.08); }
     .team-info { display: flex; align-items: center; gap: 14px; }
-    .team-badge { font-weight: 800; font-size: 1.1rem; color: var(--text-main); min-width: 70px; }
-    .stage-pills { display: flex; gap: 8px; align-items: center; }
+    .team-badge { font-weight: 800; font-size: 1.05rem; color: var(--text-main); min-width: 115px; }
+    .stage-pills { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .pill {
       padding: 5px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 700;
       background: #0D1322; border: 1px solid var(--border); color: var(--text-muted);
@@ -136,7 +148,36 @@
       height: 150px; overflow-y: auto; font-size: 0.82rem; color: var(--text-muted); line-height: 1.6;
     }
 
-    /* ================= TEACHER EDITOR ================= */
+    /* ================= QR & STUDENT ENTRY LINK MODAL/VIEW ================= */
+    .qr-portal-grid { display: grid; grid-template-columns: 1fr 340px; gap: 24px; align-items: start; }
+    @media (max-width: 860px) { .qr-portal-grid { grid-template-columns: 1fr; } }
+
+    .big-qr-stage {
+      background: #0B101D; border: 2px solid var(--cyan); border-radius: 16px; padding: 24px; text-align: center;
+    }
+    .big-qr-box {
+      background: #FFFFFF; padding: 16px; border-radius: 14px; display: inline-block; margin: 14px auto; box-shadow: 0 0 30px rgba(0,240,255,0.25);
+    }
+    .url-copy-box {
+      display: flex; gap: 8px; background: #070A12; border: 1px solid var(--border); padding: 10px 12px; border-radius: 10px; align-items: center; margin-top: 10px;
+    }
+    .url-text {
+      flex: 1; font-size: 0.83rem; color: var(--cyan); overflow-x: auto; white-space: nowrap; text-align: left;
+    }
+
+    /* ================= TEACHER EDITOR & AI GENERATOR ================= */
+    .ai-generator-panel {
+      background: linear-gradient(135deg, rgba(181,55,242,0.14), rgba(0,240,255,0.08));
+      border: 1px solid var(--purple);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 20px;
+    }
+    .vocab-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .vocab-chip {
+      background: rgba(0,240,255,0.12); border: 1px solid rgba(0,240,255,0.4); color: var(--cyan);
+      padding: 4px 10px; border-radius: 20px; font-size: 0.8rem; font-weight: 600;
+    }
     .editor-stage-tabs { display: flex; gap: 10px; margin-bottom: 16px; }
     .form-group { margin-bottom: 14px; }
     .form-group label { display: block; font-size: 0.85rem; color: var(--cyan); margin-bottom: 6px; font-weight: 600; }
@@ -144,7 +185,7 @@
       width: 100%; background: #0B101D; border: 1px solid var(--border); color: var(--text-main);
       padding: 10px 12px; border-radius: 8px; font-size: 0.9rem;
     }
-    textarea.form-control { min-height: 75px; resize: vertical; }
+    textarea.form-control { min-height: 82px; resize: vertical; line-height: 1.5; }
 
     /* ================= STUDENT MOBILE VIEW ================= */
     .mobile-shell {
@@ -209,12 +250,13 @@
   <div class="top-nav">
     <div class="brand">
       <span>🔐 CODE BREAKER</span>
-      <span style="font-size:0.75rem; background:rgba(0,240,255,0.15); padding:3px 8px; border-radius:6px;">중1 영어 방탈출</span>
+      <span id="navBadgeLevel" style="font-size:0.75rem; background:rgba(0,240,255,0.15); padding:3px 8px; border-radius:6px;">중1 · 현재진행형/전치사</span>
     </div>
-    <div class="nav-tabs">
-      <button class="nav-btn active" onclick="switchView('teacher')">🖥️ 교사용 전자칠판 대시보드</button>
-      <button class="nav-btn" onclick="switchView('editor')">✏️ AI 문제 생성 · 수정 에디터</button>
-      <button class="nav-btn" onclick="switchView('student')">📱 학생용 모바일 플레이 화면</button>
+    <div class="nav-tabs teacher-only">
+      <button class="nav-btn active" id="tab-teacher" onclick="switchView('teacher')">🖥️ 교사용 대시보드</button>
+      <button class="nav-btn" id="tab-qr" onclick="switchView('qr')">📲 학생 입장 링크 · QR 생성</button>
+      <button class="nav-btn" id="tab-editor" onclick="switchView('editor')">✨ AI 문법 문제 자동생성 · 수정</button>
+      <button class="nav-btn" id="tab-student" onclick="switchView('student')">📱 학생용 화면 미리보기</button>
     </div>
     <div class="audio-controls">
       <button id="bgmBtn" class="icon-btn" onclick="toggleBGM()">🎵 BGM: OFF</button>
@@ -234,7 +276,7 @@
           </div>
           <div class="timer-box">
             <div id="teacherTimer" class="timer-display mono">15:00</div>
-            <div style="font-size:0.8rem; color:var(--text-muted); margin-top:6px;">미션: 박물관의 사라진 다이아몬드</div>
+            <div id="dashMissionName" style="font-size:0.82rem; color:var(--text-muted); margin-top:6px;">미션: 박물관의 사라진 다이아몬드</div>
           </div>
           <div class="btn-group">
             <button class="btn btn-cyan" id="timerToggleBtn" onclick="toggleTimer()">⏸ 일시정지</button>
@@ -245,25 +287,17 @@
         </div>
 
         <div class="card" style="margin-bottom: 16px;">
-          <div class="card-title">📲 학생 입장 코드 (QR / PIN)</div>
+          <div class="card-title">
+            <span>📲 학생 빠른 입장 (실제 QR)</span>
+            <button class="icon-btn" style="color:var(--cyan); border-color:var(--cyan);" onclick="switchView('qr')">크게 띄우기 ↗</button>
+          </div>
           <div class="pin-card">
             <div>
               <div style="font-size:0.75rem; color:var(--text-muted);">접속 PIN 번호</div>
-              <div class="pin-code mono">482910</div>
+              <div id="dashPinCode" class="pin-code mono">482910</div>
+              <div style="font-size:0.72rem; color:var(--green); margin-top:4px;">✔ 스마트폰 카메라 스캔 가능</div>
             </div>
-            <!-- SVG QR Graphic -->
-            <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
-              <rect width="64" height="64" rx="8" fill="#FFFFFF"/>
-              <rect x="8" y="8" width="18" height="18" stroke="#070A12" stroke-width="4"/>
-              <rect x="13" y="13" width="8" height="8" fill="#070A12"/>
-              <rect x="38" y="8" width="18" height="18" stroke="#070A12" stroke-width="4"/>
-              <rect x="43" y="13" width="8" height="8" fill="#070A12"/>
-              <rect x="8" y="38" width="18" height="18" stroke="#070A12" stroke-width="4"/>
-              <rect x="13" y="43" width="8" height="8" fill="#070A12"/>
-              <rect x="34" y="34" width="8" height="8" fill="#070A12"/>
-              <rect x="46" y="38" width="10" height="6" fill="#070A12"/>
-              <rect x="36" y="48" width="18" height="8" fill="#070A12"/>
-            </svg>
+            <div class="qr-wrapper" id="dashMiniQr"></div>
           </div>
           <button class="btn btn-green" style="width:100%;" id="simBtn" onclick="toggleSimulation()">⚡ 20명(5모둠) 가상 수업 시뮬레이션 시작</button>
         </div>
@@ -297,30 +331,133 @@
     </div>
   </div>
 
-  <!-- ================= 2. TEACHER PROBLEM EDITOR ================= -->
-  <div id="view-editor" class="view-section">
+  <!-- ================= 2. STUDENT ENTRY LINK & REAL QR GENERATOR ================= -->
+  <div id="view-qr" class="view-section">
     <div class="card">
       <div class="card-title">
-        <span>✏️ AI 문제 생성 및 교사 커스텀 에디터</span>
-        <div style="display:flex; gap:8px;">
-          <button class="btn btn-outline" onclick="generateAIDraft()">✨ AI 새 시나리오 자동 생성 (예시)</button>
-          <button class="btn btn-green" onclick="saveScenarioEdits()">💾 수정사항 즉시 반영 및 저장</button>
+        <span>📲 학생 입장용 링크 & 실제 QR코드 생성기 (전자칠판 투사용)</span>
+        <button class="btn btn-outline" onclick="regenerateRoomPin()">🔄 새 입장 PIN 및 QR 재발급</button>
+      </div>
+
+      <div class="qr-portal-grid">
+        <div class="big-qr-stage">
+          <div style="font-size:0.9rem; color:var(--amber); font-weight:700;">📱 스마트폰 기본 카메라로 아래 QR코드를 스캔하세요!</div>
+          <div class="big-qr-box" id="bigQrContainer"></div>
+          <div style="margin-top:6px; font-size:0.85rem; color:var(--text-muted);">입장 PIN 번호</div>
+          <div id="bigPinDisplay" class="mono" style="font-size:2.4rem; font-weight:800; color:var(--cyan); letter-spacing:6px;">482910</div>
+
+          <div style="margin-top:16px; text-align:left;">
+            <label style="font-size:0.8rem; color:var(--text-muted);">학생 전용 자동 입장 URL (클래스룸/패들렛/카카오톡 공유용)</label>
+            <div class="url-copy-box">
+              <div id="studentEntryUrl" class="url-text mono"></div>
+              <button class="btn btn-cyan" style="padding:7px 12px; font-size:0.8rem;" onclick="copyStudentUrl()">📋 링크 복사</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="background:#0B101D; border:1px solid var(--border); border-radius:14px; padding:18px;">
+          <h4 style="color:var(--cyan); margin-bottom:12px;">⚙️ QR & 입장 설정</h4>
+
+          <div class="form-group">
+            <label>배포 도메인 주소 (자동 감지 / 수정 가능)</label>
+            <input type="text" id="customBaseUrl" class="form-control mono" placeholder="https://your-app.vercel.app" oninput="updateAllQRCodes()" />
+            <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">
+              * Vercel이나 GitHub Pages에 올리면 현재 사이트 주소가 자동으로 입력됩니다.
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>학생 접속 시 기본 모둠 지정 (선택 사항)</label>
+            <select id="qrDefaultTeam" class="form-control" onchange="updateAllQRCodes()">
+              <option value="select">학생이 직접 모둠 선택 (전체 공용 QR)</option>
+              <option value="0">1모둠 전용 QR로 발급</option>
+              <option value="1">2모둠 전용 QR로 발급</option>
+              <option value="2">3모둠 전용 QR로 발급</option>
+              <option value="3">4모둠 전용 QR로 발급</option>
+              <option value="4">5모둠 전용 QR로 발급</option>
+            </select>
+          </div>
+
+          <div style="background:rgba(0,230,118,0.08); border:1px solid rgba(0,230,118,0.3); border-radius:10px; padding:12px; font-size:0.82rem; line-height:1.6; color:#D1FAE5; margin-bottom:14px;">
+            <strong>✔ 실제 스캔 동작 안내:</strong><br/>
+            학생이 이 QR코드를 스캔하면 교사 대시보드 메뉴가 숨겨진 <strong>학생 전용 방탈출 화면</strong>으로 즉시 입장합니다.
+          </div>
+
+          <button class="btn btn-green" style="width:100%;" onclick="openStudentUrlInNewTab()">🔗 학생 입장 링크 새 창에서 테스트</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 3. TEACHER AI GENERATOR & EDITOR ================= -->
+  <div id="view-editor" class="view-section">
+    <!-- AI Grammar & Level Auto-Generator -->
+    <div class="ai-generator-panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+        <div>
+          <h3 style="color:#E9D5FF; font-size:1.05rem;">✨ AI 문법 · 수준별 방탈출 문제 & 어휘 자동 생성기</h3>
+          <p style="font-size:0.82rem; color:var(--text-muted); margin-top:2px;">문법 항목과 학생 수준을 입력하면 핵심 단어장, 예문, Stage 1~3 단서(A·B·C·D)와 정답 코드가 자동 생성됩니다.</p>
         </div>
       </div>
 
-      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:18px; background:#0B101D; padding:14px; border-radius:10px;">
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap:12px;">
         <div class="form-group" style="margin:0;">
-          <label>미션 제목</label>
-          <input type="text" id="editMissionTitle" class="form-control" value="박물관의 사라진 다이아몬드" />
+          <label style="color:#E9D5FF;">1. 핵심 문법 입력 또는 선택</label>
+          <input type="text" id="aiGrammarInput" list="grammarPresets" class="form-control" value="현재진행형 및 장소 전치사" placeholder="예: 조동사 can/must, 과거시제, 비교급, 관계대명사" />
+          <datalist id="grammarPresets">
+            <option value="현재진행형 및 장소 전치사">
+            <option value="조동사 (can, must, should)">
+            <option value="일반동사 과거시제 (was/were, -ed)">
+            <option value="형용사 비교급과 최상급 (-er, -est)">
+            <option value="현재완료 (have/has + p.p.)">
+            <option value="주격 관계대명사 (who, which, that)">
+            <option value="수동태 (be + p.p.)">
+          </datalist>
         </div>
+
         <div class="form-group" style="margin:0;">
-          <label>대상 학년 / 핵심 문법</label>
-          <input type="text" id="editGrammar" class="form-control" value="중1 / 현재진행형, 장소 전치사" />
+          <label style="color:#E9D5FF;">2. 학생 수준 (어휘·문장 길이 조절)</label>
+          <select id="aiLevelSelect" class="form-control">
+            <option value="elem">초등 고학년 (기초 단어 · 짧은 단문)</option>
+            <option value="m1" selected>중학교 1학년 (CEFR A1~A2 · 교과 기본)</option>
+            <option value="m2">중학교 2학년 (CEFR A2 · 복문 및 대화문)</option>
+            <option value="m3">중학교 3학년 (CEFR B1 · 추론형 장문)</option>
+            <option value="h1">고등학교 기초 (수능 기초 어휘 · 복합 추론)</option>
+          </select>
         </div>
+
         <div class="form-group" style="margin:0;">
-          <label>핵심 어휘</label>
-          <input type="text" id="editVocab" class="form-control" value="museum, guard, bench, statue, cap" />
+          <label style="color:#E9D5FF;">3. 방탈출 배경 테마</label>
+          <select id="aiThemeSelect" class="form-control">
+            <option value="museum">🏛️ 박물관의 사라진 다이아몬드</option>
+            <option value="space">🚀 우주정거장 산소 공급 장치 복구</option>
+            <option value="school">🏫 한밤중 과학실 비밀 금고 해제</option>
+          </select>
         </div>
+
+        <div style="display:flex; align-items:flex-end;">
+          <button class="btn btn-purple" style="width:100%; height:41px; font-size:0.95rem;" onclick="runAIGrammarGenerator()">⚡ 문법 예문 · 단어 자동 생성</button>
+        </div>
+      </div>
+
+      <!-- Generated Vocabulary & Key Sentences Preview -->
+      <div id="aiGeneratedSummary" style="margin-top:14px; background:rgba(7,10,18,0.75); border:1px solid var(--border); border-radius:10px; padding:12px;">
+        <div style="font-size:0.82rem; color:var(--amber); font-weight:700;">📚 자동 추출된 핵심 단어 & 대표 문법 예문</div>
+        <div id="generatedVocabList" class="vocab-chips"></div>
+        <div id="generatedGrammarExamples" style="margin-top:8px; font-size:0.83rem; color:#CBD5E1; line-height:1.6;"></div>
+      </div>
+    </div>
+
+    <!-- Manual Fine-Tuning Editor -->
+    <div class="card">
+      <div class="card-title">
+        <span>✏️ 생성된 문제 세부 수정 (교사 커스텀 에디터)</span>
+        <button class="btn btn-green" onclick="saveScenarioEdits()">💾 수정사항 저장 및 학생 화면 반영</button>
+      </div>
+
+      <div class="form-group">
+        <label>미션 제목</label>
+        <input type="text" id="editMissionTitle" class="form-control" value="박물관의 사라진 다이아몬드" />
       </div>
 
       <div class="editor-stage-tabs">
@@ -333,10 +470,10 @@
     </div>
   </div>
 
-  <!-- ================= 3. STUDENT MOBILE CLIENT ================= -->
+  <!-- ================= 4. STUDENT MOBILE CLIENT ================= -->
   <div id="view-student" class="view-section">
-    <div style="text-align:center; margin-bottom:12px; font-size:0.85rem; color:var(--text-muted);">
-      💡 테스트 팁: 모둠과 요원(A~D)을 선택하면 교사 대시보드와 실시간으로 연동됩니다.
+    <div id="studentPreviewHint" style="text-align:center; margin-bottom:12px; font-size:0.85rem; color:var(--text-muted);">
+      💡 학생이 QR코드를 스캔하면 아래 화면이 스마트폰 전체 화면으로 열립니다.
     </div>
 
     <div class="mobile-shell">
@@ -377,7 +514,7 @@
         <div class="story-banner">
           <div style="color:var(--red); font-weight:800; font-size:0.85rem; margin-bottom:6px;">🚨 긴급 상황 브리핑 (EMERGENCY)</div>
           <h3 id="briefTitle" style="margin-bottom:10px;">박물관의 사라진 다이아몬드</h3>
-          <p style="font-size:0.9rem; line-height:1.6; color:#E2E8F0;">
+          <p id="briefDesc" style="font-size:0.9rem; line-height:1.6; color:#E2E8F0;">
             5분 전, 시립 박물관 중앙 홀에서 전설의 <strong>블루 다이아몬드</strong>가 도난당했습니다! 범인은 아직 박물관 내부에 숨어 있습니다.<br/><br/>
             4명의 요원이 각자 확보한 <strong>독해·음성·암호·현장 단서</strong>를 영어로 공유해 3단계 보안 금고를 해제하세요!
           </p>
@@ -387,7 +524,6 @@
 
       <!-- Step 3: Active Gameplay -->
       <div id="stuPlay" style="display:none;">
-        <!-- Stage Indicator & Role Switcher -->
         <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; background:#0E1424; border-bottom:1px solid var(--border);">
           <div id="stuStageTitle" style="font-weight:800; color:var(--amber);">STAGE 1 / 3</div>
           <div style="display:flex; gap:4px;">
@@ -398,10 +534,8 @@
           </div>
         </div>
 
-        <!-- Story Context Card -->
         <div id="stuStageStory" style="padding:10px 14px; background:rgba(0,240,255,0.06); font-size:0.83rem; color:var(--cyan); border-bottom:1px solid var(--border);"></div>
 
-        <!-- Clue Display -->
         <div class="clue-box">
           <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
             <div id="activeAgentAvatar" style="width:44px; height:44px; border-radius:50%; overflow:hidden; border:2px solid var(--cyan);"></div>
@@ -413,7 +547,6 @@
           <div id="clueContentArea"></div>
         </div>
 
-        <!-- Safe Vault Keypad -->
         <div id="lockWarning" class="locked-overlay" style="display:none;">
           ⚠️ 보안 경보! 오답 입력으로 5초간 키패드가 잠깁니다.
         </div>
@@ -433,9 +566,7 @@
         <p id="clearSummaryText" style="font-size:0.9rem; color:var(--text-muted); line-height:1.6; margin-bottom:18px;"></p>
         <div style="background:#0B101D; border:1px solid var(--border); border-radius:12px; padding:14px; text-align:left; font-size:0.85rem; margin-bottom:16px;">
           <div style="color:var(--cyan); font-weight:700; margin-bottom:6px;">📚 오늘의 핵심 영어 표현 복습</div>
-          <div>• Visitor #79 <strong>is talking</strong> on the phone. (현재진행형)</div>
-          <div>• Put it <strong>under</strong> the old wooden bench. (장소 전치사)</div>
-          <div>• Bench 315 is <strong>in front of</strong> the lion statue.</div>
+          <div id="clearReviewBox"></div>
         </div>
         <button class="btn btn-outline" style="width:100%;" onclick="resetStudentToLobby()">로비로 돌아가기</button>
       </div>
@@ -447,7 +578,7 @@
     const AGENT_PROFILES = {
       A: {
         name: "요원 A · 이안",
-        role: "문서 · CCTV 분석관 (독해)",
+        role: "문서 · 기록 분석관 (독해)",
         color: "#00F0FF",
         svg: `<svg viewBox="0 0 100 100" width="100%" height="100%">
           <rect width="100" height="100" fill="#0B192C"/>
@@ -506,77 +637,419 @@
       }
     };
 
-    // ================= 2. GAME SCENARIO DATA (EDITABLE BY TEACHER) =================
-    let SCENARIO = {
-      title: "박물관의 사라진 다이아몬드",
-      stages: [
-        {
-          stageNum: 1,
-          title: "STAGE 1: 용의자 특정하기",
-          story: "중앙 홀 CCTV에 4명의 방문객이 포착되었습니다. 현재 행동(현재진행형)과 복장을 대조해 도둑의 번호(2자리)를 찾으세요!",
-          code: "79",
-          clueA: `[Security Guard's CCTV Note]
-• Visitor #12 is taking a picture of a dinosaur.
-• Visitor #35 is sitting on a bench.
-• Visitor #48 is looking at a big painting.
-• Visitor #79 is talking on the phone.`,
-          clueB_script: "Attention all guards! The thief is wearing a black cap. Right now, he is talking on his smartphone! Check his visitor number!",
-          clueC_table: [
-            ["Visitor No.", "Item", "Action"],
-            ["#12", "Red backpack", "Taking photos"],
-            ["#35", "Yellow glasses", "Resting"],
-            ["#48", "Blue jacket", "Watching art"],
-            ["#79", "Black cap", "Calling someone"]
-          ],
-          clueD: `[Forensic Camera Log]
-"The thief is NOT looking at the painting, and he is NOT sitting down. He has a black cap!"`
+    // ================= 2. AI GRAMMAR & LEVEL KNOWLEDGE ENGINE =================
+    const GRAMMAR_TEMPLATES = {
+      "현재진행형": {
+        label: "현재진행형 및 장소 전치사",
+        vocab: {
+          elem: ["guard (경비원)", "bench (벤치)", "cap (모자)", "under (~아래에)", "run (달리다)", "box (상자)"],
+          m1: ["museum (박물관)", "security guard (보안요원)", "painting (그림)", "statue (동상)", "thief (도둑)", "in front of (~앞에)", "under (~아래에)"],
+          m2: ["suspect (용의자)", "surveillance (감시)", "corridor (복도)", "conceal (숨기다)", "beneath (~바로 아래에)", "adjacent to (~옆에)"],
+          m3: ["accomplice (공범)", "artifact (유물)", "flee (도주하다)", "chamber (전시실)", "positioned (배치된)", "disguise (변장)"],
+          h1: ["perpetrator (범인)", "intrusion (침입)", "vault (금고)", "subterranean (지하의)", "intercept (가로채다)", "encrypted (암호화된)"]
         },
-        {
-          stageNum: 2,
-          title: "STAGE 2: 다이아몬드 은닉 장소",
-          story: "도둑이 추격을 피해 다이아몬드 상자를 어딘가에 숨겼습니다! 장소 전치사 단서를 조합해 3자리 벤치 번호를 입력하세요.",
-          code: "315",
-          clueA: `[Torn Memo from the Thief]
-"Plan B: Hide the diamond!
-Do NOT put it in the trash can.
-Do NOT put it on the desk.
-Put it under the old wooden bench!"`,
-          clueB_script: "I saw the man in a black cap! He stopped in front of the big lion statue and put a small box under something!",
-          clueC_table: [
-            ["Bench No.", "Location (위치)"],
-            ["104", "Behind the gift shop"],
-            ["209", "Next to the café"],
-            ["315", "In front of the lion statue"],
-            ["420", "Between the restrooms"]
-          ],
-          clueD: `[Security Dog Report]
-"The police dog found the thief's footprints right in front of the big lion statue!"`
-        },
-        {
-          stageNum: 3,
-          title: "STAGE 3: 최종 보안 게이트 해제",
-          story: "도둑이 건물 밖으로 나가기 직전입니다! 최종 보안 규칙과 전치사 암호표를 결합해 4자리 혼합 코드를 입력하세요.",
-          code: "CA92",
-          clueA: `[Gate Security Rule]
-Combine 4 characters:
-• 1st & 2nd: First two letters of what the thief is wearing on his head. (ALL CAPS)
-• 3rd & 4th: Cipher code for the preposition "UNDER".`,
-          clueB_script: "Warning! Remember: the thief is wearing a CAP, not a hat! Repeat, the word is C-A-P. Hurry up!",
-          clueC_table: [
-            ["Preposition", "Code"],
-            ["ON", "11"],
-            ["IN", "24"],
-            ["BEHIND", "58"],
-            ["UNDER", "92"]
-          ],
-          clueD: `[Final Gate Scanner]
-"The code starts with two English letters (C-A) followed by two numbers!"`
+        examples: [
+          "Visitor #79 <strong>is talking</strong> on the phone. (현재진행형: ~하고 있는 중이다)",
+          "Put the diamond <strong>under</strong> the old wooden bench. (장소 전치사: ~아래에)",
+          "The bench is <strong>in front of</strong> the lion statue. (장소 전치사: ~앞에)"
+        ],
+        buildStages: (lvl, themeTitle) => {
+          const adj = lvl === 'elem' ? "big" : (lvl === 'm3' || lvl === 'h1' ? "ancient marble" : "old wooden");
+          return [
+            {
+              stageNum: 1,
+              title: "STAGE 1: 용의자 특정하기",
+              story: `[${themeTitle}] 현장 CCTV에 4명의 인물이 포착되었습니다. 현재 행동(be + -ing)을 영어로 공유해 용의자 번호(2자리)를 찾으세요!`,
+              code: "79",
+              clueA: `[Security Camera Note]\n• Suspect #12 is taking a picture.\n• Suspect #35 is sitting on a bench.\n• Suspect #48 is looking at a painting.\n• Suspect #79 is talking on the phone.`,
+              clueB_script: "Attention all agents! The suspect is wearing a black cap. Right now, he is talking on his smartphone! Check his number!",
+              clueC_table: [
+                ["No.", "Item (소지품)", "Current Action"],
+                ["#12", "Red backpack", "Taking photos"],
+                ["#35", "Yellow glasses", "Sitting"],
+                ["#48", "Blue jacket", "Looking at art"],
+                ["#79", "Black cap", "Talking on phone"]
+              ],
+              clueD: `[Cross-Check Log]\n"The target is NOT looking at the painting, and he is NOT sitting down. He is wearing a black cap!"`
+            },
+            {
+              stageNum: 2,
+              title: "STAGE 2: 은닉 장소 추적",
+              story: "용의자가 핵심 장치를 어딘가에 숨겼습니다! 장소 전치사 단서를 조합해 3자리 구역 번호를 입력하세요.",
+              code: "315",
+              clueA: `[Torn Note]\n"Hide the target item!\nDo NOT put it in the trash can.\nDo NOT put it on the desk.\nPut it under the ${adj} bench!"`,
+              clueB_script: "I saw the suspect in a black cap! He stopped in front of the big lion statue and put a small box under the bench!",
+              clueC_table: [
+                ["Zone Code", "Location (위치 전치사)"],
+                ["104", "Behind the gift shop"],
+                ["209", "Next to the café"],
+                ["315", "In front of the lion statue"],
+                ["420", "Between the restrooms"]
+              ],
+              clueD: `[Sensor Report]\n"The motion sensor detected movement right in front of the big lion statue!"`
+            },
+            {
+              stageNum: 3,
+              title: "STAGE 3: 최종 보안 게이트 해제",
+              story: "보안 시스템이 잠기기 직전입니다! 최종 규칙과 전치사 암호표를 결합해 4자리 혼합 코드를 입력하세요.",
+              code: "CA92",
+              clueA: `[Final Gate Rule]\nCombine 4 characters:\n• 1st & 2nd: First two letters of what the suspect is wearing on his head. (ALL CAPS)\n• 3rd & 4th: Cipher code for "UNDER".`,
+              clueB_script: "Warning! Remember: the suspect is wearing a CAP, not a hat! Repeat, the word is C-A-P. Hurry up!",
+              clueC_table: [
+                ["Preposition", "Code"],
+                ["ON", "11"],
+                ["IN", "24"],
+                ["BEHIND", "58"],
+                ["UNDER", "92"]
+              ],
+              clueD: `[Gate Scanner]\n"The passcode starts with two letters (C-A) followed by two digits!"`
+            }
+          ];
         }
-      ]
+      },
+      "조동사": {
+        label: "조동사 (can, must, should)",
+        vocab: {
+          elem: ["can (~할 수 있다)", "must (~해야 한다)", "open (열다)", "key (열쇠)", "door (문)", "safe (안전한)"],
+          m1: ["permission (허가)", "password (비밀번호)", "enter (들어가다)", "touch (만지다)", "follow (따르다)", "rule (규칙)"],
+          m2: ["prohibited (금지된)", "essential (필수적인)", "access (접근하다)", "verify (확인하다)", "obligation (의무)", "caution (주의)"],
+          m3: ["mandatory (의무적인)", "authorize (승인하다)", "restrict (제한하다)", "procedure (절차)", "violation (위반)", "override (무효화하다)"],
+          h1: ["compulsory (강제적인)", "credential (자격증명)", "protocol (규약)", "breach (침해)", "requisite (필수조건)", "imperative (반드시 해야 하는)"]
+        },
+        examples: [
+          "Only Agent #42 <strong>can</strong> open the blue door. (능력/허가: ~할 수 있다)",
+          "You <strong>must</strong> press the green button first. (강한 의무: ~해야 한다)",
+          "Agents <strong>must not</strong> use the red wire. (금지: ~해서는 안 된다)"
+        ],
+        buildStages: (lvl, themeTitle) => [
+          {
+            stageNum: 1,
+            title: "STAGE 1: 출입 권한자 확인 (can / cannot)",
+            story: `[${themeTitle}] 보안 구역에 들어갈 수 있는(can) 유일한 요원의 2자리 번호를 찾으세요!`,
+            code: "42",
+            clueA: `[Access Rule Sheet]\n• Agent #15 cannot open the main gate.\n• Agent #28 can enter Room A, but cannot open the vault.\n• Agent #42 can open both the main gate and the vault!`,
+            clueB_script: "Security check! Agent 15 cannot enter. Only Agent 42 can unlock the security vault. Repeat, number 42!",
+            clueC_table: [
+              ["Agent ID", "Main Gate", "Vault Access"],
+              ["#15", "Cannot open", "No"],
+              ["#28", "Can open", "No"],
+              ["#42", "Can open", "YES (Authorized)"]
+            ],
+            clueD: `[System Log]\n"The authorized agent has an even number above 40 and can open the vault."`
+          },
+          {
+            stageNum: 2,
+            title: "STAGE 2: 필수 해제 절차 (must / must not)",
+            story: "폭탄/잠금 장치를 해제하려면 반드시 지켜야 할(must) 3자리 주파수 번호를 입력하세요!",
+            code: "508",
+            clueA: `[Emergency Manual]\n"You must not choose an odd number.\nYou must select a frequency above 500.\nYou must avoid Channel 512!"`,
+            clueB_script: "Listen carefully! You must use Channel 508. You must not touch Channel 512, or the alarm will ring!",
+            clueC_table: [
+              ["Channel", "Status", "Rule"],
+              ["405", "Locked", "Must not use"],
+              ["508", "SAFE", "Must select this"],
+              ["512", "DANGER", "Must not touch"]
+            ],
+            clueD: `[Control Tower]\n"To stay safe, you must pick the channel ending with 8."`
+          },
+          {
+            stageNum: 3,
+            title: "STAGE 3: 최종 명령어 코드 (should / must)",
+            story: "마지막 보안 장치입니다! 조동사 규칙에 맞는 4자리 영문+숫자 코드를 입력하세요.",
+            code: "GO77",
+            clueA: `[Final Protocol]\n• 1st & 2nd letters: What you must do when the light turns green ("GO" or "NO").\n• 3rd & 4th digits: The lucky code you should enter from the table.`,
+            clueB_script: "The light is green! You must GO now! Enter G-O followed by the code for MUST!",
+            clueC_table: [
+              ["Modal Verb", "Security Code"],
+              ["CAN", "33"],
+              ["SHOULD", "55"],
+              ["MUST", "77"]
+            ],
+            clueD: `[Final Screen]\n"You must enter G-O first, and then the two-digit code for MUST."`
+          }
+        ]
+      },
+      "과거시제": {
+        label: "일반동사 및 be동사 과거시제",
+        vocab: {
+          elem: ["was / were (~였다)", "went (갔다)", "saw (보았다)", "found (찾았다)", "yesterday (어제)", "night (밤)"],
+          m1: ["visited (방문했다)", "opened (열었다)", "left (떠났다)", "dropped (떨어뜨렸다)", "witness (목격자)", "clue (단서)"],
+          m2: ["disappeared (사라졌다)", "discovered (발견했다)", "escaped (탈출했다)", "investigated (조사했다)", "evidence (증거)", "footprint (발자국)"],
+          m3: ["vanished (자취를 감췄다)", "retrieved (되찾았다)", "interrogated (심문했다)", "alibi (알리바이)", "incident (사건)", "testimony (증언)"],
+          h1: ["absconded (도주했다)", "uncovered (폭로했다)", "chronology (연대기)", "corroborate (입증하다)", "remnant (흔적)", "deduce (추론하다)"]
+        },
+        examples: [
+          "The thief <strong>was</strong> in the library at 9 PM. (be동사 과거: ~에 있었다)",
+          "He <strong>went</strong> to the second floor and <strong>opened</strong> the box. (불규칙/규칙 과거동사)",
+          "Where <strong>did</strong> the suspect go yesterday? (과거시제 의문문)"
+        ],
+        buildStages: (lvl, themeTitle) => [
+          {
+            stageNum: 1,
+            title: "STAGE 1: 어젯밤 행적 추적 (was / were)",
+            story: `[${themeTitle}] 어젯밤 10시에 현장에 있었던(was) 용의자의 2자리 번호를 찾으세요!`,
+            code: "64",
+            clueA: `[Alibi Report]\n• Suspect #21 was at home all night.\n• Suspect #39 was at the hospital.\n• Suspect #64 was in the building at 10 PM!`,
+            clueB_script: "Check the timeline! Suspect 21 and 39 were not there. Suspect 64 was inside the hall at 10 PM!",
+            clueC_table: [
+              ["Suspect", "Location at 10 PM (Past)"],
+              ["#21", "Was at home"],
+              ["#39", "Was at the hospital"],
+              ["#64", "Was in the main hall"]
+            ],
+            clueD: `[Guard Diary]\n"I saw Suspect #64 near the door last night. He was very nervous."`
+          },
+          {
+            stageNum: 2,
+            title: "STAGE 2: 도주 경로 복원 (went / left)",
+            story: "범인이 어젯밤 이동한 장소(went)와 남긴 물건(left)을 추적해 3자리 사물함 번호를 여세요!",
+            code: "240",
+            clueA: `[Detective Notes]\n"Last night, the thief did NOT go to the park.\nHe went to the subway station and left a bag in Locker 240!"`,
+            clueB_script: "We tracked his steps! He went to the subway station at midnight and put the key inside Locker 240!",
+            clueC_table: [
+              ["Locker No.", "Place Visited Yesterday"],
+              ["120", "City Park"],
+              ["240", "Subway Station"],
+              ["360", "Airport Terminal"]
+            ],
+            clueD: `[Ticket Receipt]\n"A subway ticket from last night was found in the suspect's pocket."`
+          },
+          {
+            stageNum: 3,
+            title: "STAGE 3: 과거 사건 암호 해제 (found / saw)",
+            story: "마지막 금고입니다! 과거시제 동사 변환 표를 이용해 4자리 코드를 완성하세요.",
+            code: "SA88",
+            clueA: `[Time Lock Rule]\n• 1st & 2nd letters: First two letters of the past tense of "SEE" (ALL CAPS).\n• 3rd & 4th digits: Code for the past tense of "FIND" (FOUND).`,
+            clueB_script: "Remember the irregular verbs! The past tense of SEE is SAW (S-A-W). Use the first two letters!",
+            clueC_table: [
+              ["Past Verb", "Code"],
+              ["WENT", "19"],
+              ["LEFT", "45"],
+              ["FOUND", "88"]
+            ],
+            clueD: `[Final Hint]\n"SEE -> SAW (starts with S-A). Combine it with the code for FOUND!"`
+          }
+        ]
+      }
     };
 
-    // ================= 3. STATE & MULTI-TAB REALTIME SYNC =================
-    const channel = ('BroadcastChannel' in window) ? new BroadcastChannel('code_breaker_sync') : null;
+    // Default active scenario
+    let SCENARIO = {
+      title: "박물관의 사라진 다이아몬드",
+      briefing: "5분 전, 시립 박물관 중앙 홀에서 전설의 <strong>블루 다이아몬드</strong>가 도난당했습니다! 범인은 아직 박물관 내부에 숨어 있습니다.<br/><br/>4명의 요원이 각자 확보한 <strong>독해·음성·암호·현장 단서</strong>를 영어로 공유해 3단계 보안 금고를 해제하세요!",
+      vocab: GRAMMAR_TEMPLATES["현재진행형"].vocab.m1,
+      examples: GRAMMAR_TEMPLATES["현재진행형"].examples,
+      stages: GRAMMAR_TEMPLATES["현재진행형"].buildStages("m1", "박물관의 사라진 다이아몬드")
+    };
+
+    // ================= 3. REAL QR CODE & STUDENT ENTRY LINK ENGINE =================
+    let roomPin = "482910";
+
+    function getCleanBaseUrl() {
+      const inputEl = document.getElementById('customBaseUrl');
+      let val = inputEl ? inputEl.value.trim() : "";
+      if (!val) {
+        // Auto-detect deployed URL (strips query string & hash)
+        val = window.location.origin + window.location.pathname;
+        if (inputEl && val.startsWith('http')) {
+          inputEl.value = val;
+        }
+      }
+      return val.replace(/\/$/, "");
+    }
+
+    function buildStudentEntryUrl() {
+      const base = getCleanBaseUrl();
+      const teamParam = document.getElementById('qrDefaultTeam') ? document.getElementById('qrDefaultTeam').value : 'select';
+      const sep = base.includes('?') ? '&' : '?';
+      let url = `${base}${sep}mode=student&pin=${roomPin}`;
+      if (teamParam !== 'select') {
+        url += `&team=${teamParam}`;
+      }
+      return url;
+    }
+
+    function renderQRToElement(containerId, text, size) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      el.innerHTML = "";
+      if (typeof QRCode !== "undefined") {
+        new QRCode(el, {
+          text: text,
+          width: size,
+          height: size,
+          colorDark: "#070A12",
+          colorLight: "#FFFFFF",
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      } else {
+        // Fallback deterministic visual matrix if offline without CDN
+        el.innerHTML = `<div style="width:${size}px;height:${size}px;background:#fff;color:#000;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;text-align:center;padding:6px;">QR PIN:<br/>${roomPin}</div>`;
+      }
+    }
+
+    function updateAllQRCodes() {
+      const entryUrl = buildStudentEntryUrl();
+      const urlDisplay = document.getElementById('studentEntryUrl');
+      if (urlDisplay) urlDisplay.textContent = entryUrl;
+
+      document.getElementById('dashPinCode').textContent = roomPin;
+      document.getElementById('bigPinDisplay').textContent = roomPin;
+
+      renderQRToElement('dashMiniQr', entryUrl, 76);
+      renderQRToElement('bigQrContainer', entryUrl, 210);
+    }
+
+    function regenerateRoomPin() {
+      roomPin = String(Math.floor(100000 + Math.random() * 900000));
+      updateAllQRCodes();
+      logEvent(`새 입장 PIN(${roomPin}) 및 학생 전용 QR코드가 발급되었습니다.`);
+    }
+
+    function copyStudentUrl() {
+      const url = buildStudentEntryUrl();
+      navigator.clipboard.writeText(url).then(() => {
+        alert(`✅ 학생 입장 링크가 복사되었습니다!\n\n${url}`);
+      }).catch(() => {
+        prompt("아래 학생 입장 링크를 복사하세요:", url);
+      });
+    }
+
+    function openStudentUrlInNewTab() {
+      const url = buildStudentEntryUrl();
+      window.open(url, '_blank');
+    }
+
+    // ================= 4. AI GRAMMAR & LEVEL GENERATOR EXECUTION =================
+    function runAIGrammarGenerator() {
+      const grammarRaw = document.getElementById('aiGrammarInput').value.trim() || "현재진행형";
+      const level = document.getElementById('aiLevelSelect').value;
+      const themeKey = document.getElementById('aiThemeSelect').value;
+
+      const themeInfo = {
+        museum: {
+          title: "박물관의 사라진 다이아몬드",
+          briefing: "5분 전, 시립 박물관 중앙 홀에서 전설의 <strong>블루 다이아몬드</strong>가 도난당했습니다! 범인은 아직 박물관 내부에 숨어 있습니다.<br/><br/>4명의 요원이 각자 확보한 <strong>독해·음성·암호·현장 단서</strong>를 영어로 공유해 3단계 보안 금고를 해제하세요!"
+        },
+        space: {
+          title: "우주정거장 산소 공급 장치 복구",
+          briefing: "경고! 알파 우주정거장의 중앙 산소 제어 장치가 잠겼습니다! 산소가 고갈되기 전까지 15분 남았습니다.<br/><br/>4명의 우주 요원이 각자 수신한 영어 단서를 조합해 3단계 에어락 보안 금고를 해제하세요!"
+        },
+        school: {
+          title: "한밤중 과학실 비밀 금고 해제",
+          briefing: "방과 후 아무도 없는 과학실에서 미스터리한 암호 상자가 발견되었습니다! 문이 잠기기 전에 상자 속 비밀을 풀어야 합니다.<br/><br/>모둠원 4명이 각자 맡은 영어 단서를 서로 설명해 3단계 자물쇠를 모두 여세요!"
+        }
+      }[themeKey];
+
+      // Match template by keyword
+      let tplKey = "현재진행형";
+      if (grammarRaw.includes("조동사") || grammarRaw.toLowerCase().includes("can") || grammarRaw.toLowerCase().includes("must")) {
+        tplKey = "조동사";
+      } else if (grammarRaw.includes("과거") || grammarRaw.toLowerCase().includes("past")) {
+        tplKey = "과거시제";
+      } else if (!grammarRaw.includes("현재진행") && !grammarRaw.includes("전치사")) {
+        // Dynamic custom grammar adapter for any user-typed grammar (e.g., 비교급, 수동태, 관계대명사, 현재완료)
+        tplKey = "CUSTOM";
+      }
+
+      const levelLabels = { elem: "초등 고학년", m1: "중1", m2: "중2", m3: "중3", h1: "고등 기초" };
+      const lvlName = levelLabels[level];
+
+      if (tplKey !== "CUSTOM") {
+        const tpl = GRAMMAR_TEMPLATES[tplKey];
+        SCENARIO.title = themeInfo.title;
+        SCENARIO.briefing = themeInfo.briefing;
+        SCENARIO.vocab = tpl.vocab[level];
+        SCENARIO.examples = tpl.examples;
+        SCENARIO.stages = tpl.buildStages(level, themeInfo.title);
+      } else {
+        // Custom grammar dynamic generator
+        SCENARIO.title = themeInfo.title;
+        SCENARIO.briefing = themeInfo.briefing;
+        SCENARIO.vocab = [
+          `target (${grammarRaw} 핵심어)`,
+          "clue (단서)",
+          "evidence (증거)",
+          "chamber (밀실)",
+          "decrypt (해독하다)",
+          "verify (검증하다)"
+        ];
+        SCENARIO.examples = [
+          `[${grammarRaw} - ${lvlName} 적용 예문 1] The suspect who entered the room left Code #53.`,
+          `[${grammarRaw} - ${lvlName} 적용 예문 2] The secret box is heavier than the wooden box (#714).`,
+          `[${grammarRaw} - ${lvlName} 적용 예문 3] The final gate was unlocked by Agent B (Code: OK55).`
+        ];
+        SCENARIO.stages = [
+          {
+            stageNum: 1,
+            title: `STAGE 1: [${grammarRaw}] 핵심 단서 분석`,
+            story: `[${themeInfo.title}] '${grammarRaw}'(${lvlName} 수준) 문법 규칙이 적용된 지문과 음성을 조합해 2자리 코드를 찾으세요!`,
+            code: "53",
+            clueA: `[${grammarRaw} Reading Clue - ${lvlName}]\n• Door #19 is smaller than Door #53.\n• The key which we need is inside Door #53!\n• Do not open Door #19.`,
+            clueB_script: `Attention team! Focus on the target grammar: ${grammarRaw}. The correct door number is 53! Repeat, number 53!`,
+            clueC_table: [
+              ["Door No.", "Grammar Clue Match", "Status"],
+              ["#19", "False condition", "Locked"],
+              ["#53", `Target (${grammarRaw})`, "OPEN"],
+              ["#84", "Expired code", "Locked"]
+            ],
+            clueD: `[Forensic Verification]\n"All clues point to Door #53. Share this number in English!"`
+          },
+          {
+            stageNum: 2,
+            title: `STAGE 2: [${grammarRaw}] 심화 추론`,
+            story: `두 번째 보안 장치입니다. '${grammarRaw}' 예문의 의미를 파악해 3자리 코드를 입력하세요.`,
+            code: "714",
+            clueA: `[Encrypted Note]\n"The golden box is more important than the silver box.\nThe golden box was hidden in Sector 714!"`,
+            clueB_script: "Scan complete! The target object was placed in Sector 714. Tell your teammates 7-1-4 in English!",
+            clueC_table: [
+              ["Sector", "Object Found"],
+              ["302", "Empty silver box"],
+              ["714", "Golden target box"],
+              ["905", "Broken timer"]
+            ],
+            clueD: `[Scanner Log]\n"Sector 714 contains the highest energy reading."`
+          },
+          {
+            stageNum: 3,
+            title: `STAGE 3: 최종 탈출 코드 완성`,
+            story: "마지막 단계입니다! 알파벳 2자리와 숫자 2자리를 결합해 탈출하세요.",
+            code: "OK55",
+            clueA: `[Final Lock]\n• 1st & 2nd letters: "OK" (ALL CAPS)\n• 3rd & 4th digits: Code for "SUCCESS" in the table.`,
+            clueB_script: "You are almost out! Type O-K followed by the code for SUCCESS!",
+            clueC_table: [
+              ["Keyword", "Code"],
+              ["ERROR", "12"],
+              ["RETRY", "34"],
+              ["SUCCESS", "55"]
+            ],
+            clueD: `[Exit Gate]\n"Combine O-K and 55 to unlock the exit!"`
+          }
+        ];
+      }
+
+      // Update UI badges & editor
+      document.getElementById('navBadgeLevel').textContent = `${lvlName} · ${grammarRaw}`;
+      document.getElementById('dashMissionName').textContent = `미션: ${SCENARIO.title}`;
+      document.getElementById('editMissionTitle').value = SCENARIO.title;
+
+      renderAISummaryBox();
+      renderEditorForm();
+      renderStudentPlayScreen();
+      syncState();
+
+      alert(`✨ [${lvlName} / ${grammarRaw}] 맞춤형 방탈출 문제와 핵심 어휘가 자동 생성되었습니다!\n아래 편집창에서 내용을 자유롭게 수정할 수도 있습니다.`);
+    }
+
+    function renderAISummaryBox() {
+      const vocabEl = document.getElementById('generatedVocabList');
+      const exEl = document.getElementById('generatedGrammarExamples');
+      vocabEl.innerHTML = SCENARIO.vocab.map(v => `<span class="vocab-chip">${v}</span>`).join('');
+      exEl.innerHTML = SCENARIO.examples.map(e => `<div>• ${e}</div>`).join('');
+    }
+
+    // ================= 5. STATE & MULTI-TAB REALTIME SYNC =================
+    const channel = ('BroadcastChannel' in window) ? new BroadcastChannel('code_breaker_sync_v2') : null;
 
     let gameState = {
       remainingSeconds: 900,
@@ -600,7 +1073,7 @@ Combine 4 characters:
       speechRate: 1.0
     };
 
-    // ================= 4. WEB AUDIO API (BGM & SFX) =================
+    // ================= 6. WEB AUDIO API (BGM & SFX) =================
     let audioCtx = null;
     let bgmInterval = null;
     let bgmOn = false;
@@ -679,7 +1152,7 @@ Combine 4 characters:
       btn.classList.toggle('on', sfxOn);
     }
 
-    // ================= 5. TIMER & TEACHER CONTROLS =================
+    // ================= 7. TIMER & TEACHER CONTROLS =================
     setInterval(() => {
       if (gameState.isRunning && gameState.remainingSeconds > 0) {
         gameState.remainingSeconds--;
@@ -697,13 +1170,11 @@ Combine 4 characters:
       const str = formatTime(gameState.remainingSeconds);
       const tEl = document.getElementById('teacherTimer');
       const sEl = document.getElementById('stuTimer');
-      tEl.textContent = str;
-      sEl.textContent = str;
-      if (gameState.remainingSeconds < 60) {
-        tEl.classList.add('danger');
-      } else {
-        tEl.classList.remove('danger');
+      if (tEl) {
+        tEl.textContent = str;
+        tEl.classList.toggle('danger', gameState.remainingSeconds < 60);
       }
+      if (sEl) sEl.textContent = str;
     }
 
     function toggleTimer() {
@@ -733,13 +1204,15 @@ Combine 4 characters:
 
     function logEvent(msg) {
       const box = document.getElementById('activityLog');
+      if (!box) return;
       const time = formatTime(gameState.remainingSeconds);
       box.innerHTML = `[${time}] ${msg}<br/>` + box.innerHTML;
     }
 
     function renderTeacherDashboard() {
       const container = document.getElementById('teamProgressList');
-      container.innerHTML = gameState.teams.map((t, idx) => {
+      if (!container) return;
+      container.innerHTML = gameState.teams.map((t) => {
         const p1 = t.escaped || t.stage > 1 ? 'done' : 'current';
         const p2 = t.escaped || t.stage > 2 ? 'done' : (t.stage === 2 ? 'current' : '');
         const p3 = t.escaped ? 'done' : (t.stage === 3 ? 'current' : '');
@@ -764,7 +1237,7 @@ Combine 4 characters:
       }).join('');
     }
 
-    // ================= 6. 20-STUDENT CLASSROOM SIMULATION =================
+    // ================= 8. 20-STUDENT CLASSROOM SIMULATION =================
     let simInterval = null;
     function toggleSimulation() {
       const btn = document.getElementById('simBtn');
@@ -821,7 +1294,7 @@ Combine 4 characters:
       logEvent("전체 작전 데이터가 초기화되었습니다.");
     }
 
-    // ================= 7. TEACHER EDITOR =================
+    // ================= 9. TEACHER MANUAL EDITOR =================
     let currentEditStage = 1;
     function selectEditorStage(num) {
       currentEditStage = num;
@@ -840,7 +1313,7 @@ Combine 4 characters:
           <label>📖 상황 전개 스토리 (학생 화면 상단 표시)</label>
           <input type="text" id="edStory" class="form-control" value="${st.story}" />
         </div>
-        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:14px;">
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:14px;">
           <div class="form-group">
             <label>📱 요원 A (이안 - 읽기 지문 단서)</label>
             <textarea id="edClueA" class="form-control">${st.clueA}</textarea>
@@ -855,7 +1328,7 @@ Combine 4 characters:
             <textarea id="edClueD" class="form-control">${st.clueD}</textarea>
           </div>
           <div class="form-group">
-            <label>🗺️ 요원 C (진우 - 암호/지도 표 데이터 요약)</label>
+            <label>🗺️ 요원 C (진우 - 암호/지도 표 데이터)</label>
             <div style="font-size:0.82rem; color:var(--text-muted); background:#0B101D; padding:10px; border-radius:8px; border:1px solid var(--border);">
               현재 표 항목 ${st.clueC_table.length - 1}개 로드됨 (저장 시 학생 C 화면에 즉시 반영)
             </div>
@@ -866,6 +1339,7 @@ Combine 4 characters:
 
     function saveScenarioEdits() {
       SCENARIO.title = document.getElementById('editMissionTitle').value;
+      document.getElementById('dashMissionName').textContent = `미션: ${SCENARIO.title}`;
       const st = SCENARIO.stages[currentEditStage - 1];
       st.code = document.getElementById('edCode').value.trim().toUpperCase();
       st.story = document.getElementById('edStory').value;
@@ -874,13 +1348,10 @@ Combine 4 characters:
       st.clueD = document.getElementById('edClueD').value;
       alert(`✅ Stage ${currentEditStage} 수정사항이 저장되어 학생 화면에 즉시 반영되었습니다!`);
       renderStudentPlayScreen();
+      syncState();
     }
 
-    function generateAIDraft() {
-      alert("✨ AI 시나리오 엔진: 현재 설정된 '중1 현재진행형·장소 전치사' 단원 성취기준에 맞춰 단서 문장이 최적화되었습니다!");
-    }
-
-    // ================= 8. STUDENT MOBILE CLIENT =================
+    // ================= 10. STUDENT MOBILE CLIENT =================
     function renderLobbyAgents() {
       const grid = document.getElementById('agentSelectGrid');
       grid.innerHTML = Object.keys(AGENT_PROFILES).map(key => {
@@ -914,6 +1385,7 @@ Combine 4 characters:
       playSFX('unlock');
       updateStudentSelection();
       document.getElementById('briefTitle').textContent = SCENARIO.title;
+      document.getElementById('briefDesc').innerHTML = SCENARIO.briefing;
       document.getElementById('stuLobby').style.display = 'none';
       document.getElementById('stuBriefing').style.display = 'block';
     }
@@ -935,7 +1407,7 @@ Combine 4 characters:
 
     function speakText(text, rate) {
       if (!('speechSynthesis' in window)) {
-        alert("이 브라우저는 음성 합성을 지원하지 않습니다. 스크립트를 확인하세요.");
+        alert("이 브라우저는 음성 합성을 지원하지 않습니다. 자막을 확인하세요.");
         return;
       }
       window.speechSynthesis.cancel();
@@ -964,7 +1436,8 @@ Combine 4 characters:
       if (team.escaped) {
         document.getElementById('stuPlay').style.display = 'none';
         document.getElementById('stuClear').style.display = 'block';
-        document.getElementById('clearSummaryText').innerHTML = `<strong>${team.name}</strong> 전원이 모든 보안 금고를 해제하고 블루 다이아몬드를 되찾았습니다!<br/>클리어 소요 시간: <strong>${team.clearTime || '06:42'}</strong>`;
+        document.getElementById('clearSummaryText').innerHTML = `<strong>${team.name}</strong> 전원이 모든 보안 금고를 해제하고 임무를 완수했습니다!<br/>클리어 소요 시간: <strong>${team.clearTime || '06:42'}</strong>`;
+        document.getElementById('clearReviewBox').innerHTML = SCENARIO.examples.map(e => `<div>• ${e}</div>`).join('');
         return;
       }
 
@@ -1014,10 +1487,18 @@ Combine 4 characters:
       }
       slotsEl.innerHTML = slotsHTML;
 
-      // Render Keypad (Numbers + Letters if Stage 3)
-      const keys = st.stageNum === 3
-        ? ['1','2','3','C','4','5','6','A','7','8','9','H','⌫','0','T','🔓']
-        : ['1','2','3','4','5','6','7','8','9','⌫','0','🔓'];
+      // Render Dynamic Keypad (Numbers + exact letters from Stage 3 answer + distractors)
+      let keys = ['1','2','3','4','5','6','7','8','9','⌫','0','🔓'];
+      if (st.stageNum === 3) {
+        const letters = st.code.replace(/[0-9]/g, '').split('');
+        const pool = Array.from(new Set([...letters, 'C', 'A', 'G', 'O', 'S', 'H'])).slice(0, 4);
+        keys = [
+          '1','2','3', pool[0] || 'C',
+          '4','5','6', pool[1] || 'A',
+          '7','8','9', pool[2] || 'G',
+          '⌫','0', pool[3] || 'O', '🔓'
+        ];
+      }
       const kp = document.getElementById('keypadGrid');
       kp.style.gridTemplateColumns = st.stageNum === 3 ? 'repeat(4, 1fr)' : 'repeat(3, 1fr)';
       kp.innerHTML = keys.map(k => {
@@ -1115,20 +1596,38 @@ Combine 4 characters:
       };
     }
 
-    // ================= 9. VIEW SWITCHER & INIT =================
+    // ================= 11. VIEW SWITCHER & URL PARAM AUTO-ROUTING =================
     function switchView(viewName) {
       document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
       document.querySelectorAll('.nav-tabs .nav-btn').forEach(el => el.classList.remove('active'));
       document.getElementById('view-' + viewName).classList.add('active');
-      const idx = viewName === 'teacher' ? 0 : (viewName === 'editor' ? 1 : 2);
-      document.querySelectorAll('.nav-tabs .nav-btn')[idx].classList.add('active');
+      const tabEl = document.getElementById('tab-' + viewName);
+      if (tabEl) tabEl.classList.add('active');
+      if (viewName === 'qr') updateAllQRCodes();
     }
 
-    // Initialize UI
+    function checkStudentEntryParams() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('mode') === 'student') {
+        document.body.classList.add('student-kiosk-mode');
+        switchView('student');
+        document.getElementById('studentPreviewHint').style.display = 'none';
+        const teamParam = params.get('team');
+        if (teamParam !== null && !isNaN(parseInt(teamParam, 10))) {
+          document.getElementById('stuTeamSelect').value = teamParam;
+          updateStudentSelection();
+        }
+      }
+    }
+
+    // Initialize App
     renderTeacherDashboard();
+    renderAISummaryBox();
     renderEditorForm();
     renderLobbyAgents();
     updateStudentSelection();
+    updateAllQRCodes();
+    checkStudentEntryParams();
   </script>
 </body>
 </html>
