@@ -4,8 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>코드 브레이커 (Code Breaker) - AI 영어 방탈출 수업 플랫폼</title>
-  <!-- Real QRCode Library (with built-in offline SVG/Canvas fallback if offline) -->
+  <!-- Real QRCode Library & LZ-String URL Compression -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js"></script>
   <style>
     @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
     @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&display=swap');
@@ -162,7 +163,7 @@
       display: flex; gap: 8px; background: #070A12; border: 1px solid var(--border); padding: 10px 12px; border-radius: 10px; align-items: center; margin-top: 10px;
     }
     .url-text {
-      flex: 1; font-size: 0.83rem; color: var(--cyan); overflow-x: auto; white-space: nowrap; text-align: left;
+      flex: 1; font-size: 0.8rem; color: var(--cyan); overflow-x: auto; white-space: nowrap; text-align: left;
     }
 
     /* ================= TEACHER EDITOR & AI GENERATOR ================= */
@@ -295,7 +296,7 @@
             <div>
               <div style="font-size:0.75rem; color:var(--text-muted);">접속 PIN 번호</div>
               <div id="dashPinCode" class="pin-code mono">482910</div>
-              <div style="font-size:0.72rem; color:var(--green); margin-top:4px;">✔ 스마트폰 카메라 스캔 가능</div>
+              <div style="font-size:0.72rem; color:var(--green); margin-top:4px;">✔ 수정된 문제 자동 탑재됨</div>
             </div>
             <div class="qr-wrapper" id="dashMiniQr"></div>
           </div>
@@ -335,7 +336,7 @@
   <div id="view-qr" class="view-section">
     <div class="card">
       <div class="card-title">
-        <span>📲 학생 입장용 링크 & 실제 QR코드 생성기 (전자칠판 투사용)</span>
+        <span>📲 학생 입장용 링크 & 실제 QR코드 생성기 (수정된 문제 자동 포함)</span>
         <button class="btn btn-outline" onclick="regenerateRoomPin()">🔄 새 입장 PIN 및 QR 재발급</button>
       </div>
 
@@ -345,9 +346,12 @@
           <div class="big-qr-box" id="bigQrContainer"></div>
           <div style="margin-top:6px; font-size:0.85rem; color:var(--text-muted);">입장 PIN 번호</div>
           <div id="bigPinDisplay" class="mono" style="font-size:2.4rem; font-weight:800; color:var(--cyan); letter-spacing:6px;">482910</div>
+          <div id="qrActiveMissionBadge" style="margin-top:8px; font-size:0.85rem; color:var(--green); font-weight:700;">
+            ✔ 탑재된 미션: 박물관의 사라진 다이아몬드
+          </div>
 
           <div style="margin-top:16px; text-align:left;">
-            <label style="font-size:0.8rem; color:var(--text-muted);">학생 전용 자동 입장 URL (클래스룸/패들렛/카카오톡 공유용)</label>
+            <label style="font-size:0.8rem; color:var(--text-muted);">학생 전용 자동 입장 URL (교사가 수정한 문법·예문·상황 데이터 포함)</label>
             <div class="url-copy-box">
               <div id="studentEntryUrl" class="url-text mono"></div>
               <button class="btn btn-cyan" style="padding:7px 12px; font-size:0.8rem;" onclick="copyStudentUrl()">📋 링크 복사</button>
@@ -379,8 +383,8 @@
           </div>
 
           <div style="background:rgba(0,230,118,0.08); border:1px solid rgba(0,230,118,0.3); border-radius:10px; padding:12px; font-size:0.82rem; line-height:1.6; color:#D1FAE5; margin-bottom:14px;">
-            <strong>✔ 실제 스캔 동작 안내:</strong><br/>
-            학생이 이 QR코드를 스캔하면 교사 대시보드 메뉴가 숨겨진 <strong>학생 전용 방탈출 화면</strong>으로 즉시 입장합니다.
+            <strong>✔ 수정된 문제 완벽 반영:</strong><br/>
+            교사가 AI로 생성하거나 수정한 <strong>제목·상황 브리핑·예문·정답 코드</strong>가 링크 안에 자동 압축되어 학생 스마트폰으로 그대로 전달됩니다.
           </div>
 
           <button class="btn btn-green" style="width:100%;" onclick="openStudentUrlInNewTab()">🔗 학생 입장 링크 새 창에서 테스트</button>
@@ -396,7 +400,7 @@
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
         <div>
           <h3 style="color:#E9D5FF; font-size:1.05rem;">✨ AI 문법 · 수준별 방탈출 문제 & 어휘 자동 생성기</h3>
-          <p style="font-size:0.82rem; color:var(--text-muted); margin-top:2px;">문법 항목과 학생 수준을 입력하면 핵심 단어장, 예문, Stage 1~3 단서(A·B·C·D)와 정답 코드가 자동 생성됩니다.</p>
+          <p style="font-size:0.82rem; color:var(--text-muted); margin-top:2px;">문법 항목과 학생 수준을 입력하면 핵심 단어장, 예문, Stage 1~3 단서(A·B·C·D)와 정답 코드가 자동 생성되며 QR 링크에도 즉시 반영됩니다.</p>
         </div>
       </div>
 
@@ -451,13 +455,19 @@
     <!-- Manual Fine-Tuning Editor -->
     <div class="card">
       <div class="card-title">
-        <span>✏️ 생성된 문제 세부 수정 (교사 커스텀 에디터)</span>
-        <button class="btn btn-green" onclick="saveScenarioEdits()">💾 수정사항 저장 및 학생 화면 반영</button>
+        <span>✏️ 생성된 문제 및 상황 브리핑 세부 수정</span>
+        <button class="btn btn-green" onclick="saveScenarioEdits()">💾 수정사항 저장 및 QR 링크 갱신</button>
       </div>
 
-      <div class="form-group">
-        <label>미션 제목</label>
-        <input type="text" id="editMissionTitle" class="form-control" value="박물관의 사라진 다이아몬드" />
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:14px; margin-bottom:14px;">
+        <div class="form-group" style="margin:0;">
+          <label>미션 제목</label>
+          <input type="text" id="editMissionTitle" class="form-control" value="박물관의 사라진 다이아몬드" />
+        </div>
+        <div class="form-group" style="margin:0;">
+          <label>오프닝 상황 브리핑 (입장 직후 학생에게 보이는 사건 배경)</label>
+          <input type="text" id="editMissionBriefing" class="form-control" value="5분 전, 시립 박물관 중앙 홀에서 전설의 블루 다이아몬드가 도난당했습니다! 4명의 요원이 단서를 영어로 공유해 3단계 보안 금고를 해제하세요!" />
+        </div>
       </div>
 
       <div class="editor-stage-tabs">
@@ -473,7 +483,7 @@
   <!-- ================= 4. STUDENT MOBILE CLIENT ================= -->
   <div id="view-student" class="view-section">
     <div id="studentPreviewHint" style="text-align:center; margin-bottom:12px; font-size:0.85rem; color:var(--text-muted);">
-      💡 학생이 QR코드를 스캔하면 아래 화면이 스마트폰 전체 화면으로 열립니다.
+      💡 학생이 QR코드를 스캔하면 교사님이 수정한 문제와 상황 그대로 스마트폰 전체 화면에 열립니다.
     </div>
 
     <div class="mobile-shell">
@@ -490,6 +500,7 @@
 
       <!-- Step 1: Lobby / Agent Selection -->
       <div id="stuLobby" style="padding:18px;">
+        <div id="lobbyMissionTag" style="font-size:0.78rem; color:var(--green); font-weight:700; margin-bottom:4px;">MISSION: 박물관의 사라진 다이아몬드</div>
         <h3 style="color:var(--cyan); margin-bottom:6px;">🕵️‍♂️ 비밀 요원 프로파일 선택</h3>
         <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:14px;">모둠원과 겹치지 않게 각자 다른 요원을 선택하세요. (4인 1조)</p>
 
@@ -836,20 +847,77 @@
     // Default active scenario
     let SCENARIO = {
       title: "박물관의 사라진 다이아몬드",
-      briefing: "5분 전, 시립 박물관 중앙 홀에서 전설의 <strong>블루 다이아몬드</strong>가 도난당했습니다! 범인은 아직 박물관 내부에 숨어 있습니다.<br/><br/>4명의 요원이 각자 확보한 <strong>독해·음성·암호·현장 단서</strong>를 영어로 공유해 3단계 보안 금고를 해제하세요!",
+      briefing: "5분 전, 시립 박물관 중앙 홀에서 전설의 블루 다이아몬드가 도난당했습니다! 4명의 요원이 각자 확보한 독해·음성·암호·현장 단서를 영어로 공유해 3단계 보안 금고를 해제하세요!",
       vocab: GRAMMAR_TEMPLATES["현재진행형"].vocab.m1,
       examples: GRAMMAR_TEMPLATES["현재진행형"].examples,
       stages: GRAMMAR_TEMPLATES["현재진행형"].buildStages("m1", "박물관의 사라진 다이아몬드")
     };
 
-    // ================= 3. REAL QR CODE & STUDENT ENTRY LINK ENGINE =================
+    // ================= 3. URL PAYLOAD SERIALIZATION (FIXES STUDENT SYNC ACROSS DEVICES!) =================
+    function encodeScenarioPayload(obj) {
+      // Compact keys so QR code stays clean and easy to scan
+      const compact = {
+        t: obj.title,
+        b: obj.briefing,
+        e: obj.examples,
+        s: obj.stages.map(st => ({
+          n: st.stageNum,
+          tt: st.title,
+          st: st.story,
+          c: st.code,
+          a: st.clueA,
+          bs: st.clueB_script,
+          ct: st.clueC_table,
+          d: st.clueD
+        }))
+      };
+      const jsonStr = JSON.stringify(compact);
+      if (typeof LZString !== "undefined") {
+        return "lz_" + LZString.compressToEncodedURIComponent(jsonStr);
+      }
+      // Fallback UTF-8 safe Base64
+      return "b64_" + btoa(unescape(encodeURIComponent(jsonStr)));
+    }
+
+    function decodeScenarioPayload(encoded) {
+      try {
+        let jsonStr = "";
+        if (encoded.startsWith("lz_") && typeof LZString !== "undefined") {
+          jsonStr = LZString.decompressFromEncodedURIComponent(encoded.slice(3));
+        } else if (encoded.startsWith("b64_")) {
+          jsonStr = decodeURIComponent(escape(atob(encoded.slice(4))));
+        }
+        if (!jsonStr) return null;
+        const compact = JSON.parse(jsonStr);
+        return {
+          title: compact.t,
+          briefing: compact.b,
+          vocab: [],
+          examples: compact.e || [],
+          stages: compact.s.map(item => ({
+            stageNum: item.n,
+            title: item.tt,
+            story: item.st,
+            code: item.c,
+            clueA: item.a,
+            clueB_script: item.bs,
+            clueC_table: item.ct,
+            clueD: item.d
+          }))
+        };
+      } catch (err) {
+        console.error("Failed to decode scenario payload:", err);
+        return null;
+      }
+    }
+
+    // ================= 4. REAL QR CODE & STUDENT ENTRY LINK ENGINE =================
     let roomPin = "482910";
 
     function getCleanBaseUrl() {
       const inputEl = document.getElementById('customBaseUrl');
       let val = inputEl ? inputEl.value.trim() : "";
       if (!val) {
-        // Auto-detect deployed URL (strips query string & hash)
         val = window.location.origin + window.location.pathname;
         if (inputEl && val.startsWith('http')) {
           inputEl.value = val;
@@ -861,8 +929,9 @@
     function buildStudentEntryUrl() {
       const base = getCleanBaseUrl();
       const teamParam = document.getElementById('qrDefaultTeam') ? document.getElementById('qrDefaultTeam').value : 'select';
+      const encodedData = encodeScenarioPayload(SCENARIO);
       const sep = base.includes('?') ? '&' : '?';
-      let url = `${base}${sep}mode=student&pin=${roomPin}`;
+      let url = `${base}${sep}mode=student&pin=${roomPin}&d=${encodedData}`;
       if (teamParam !== 'select') {
         url += `&team=${teamParam}`;
       }
@@ -880,10 +949,9 @@
           height: size,
           colorDark: "#070A12",
           colorLight: "#FFFFFF",
-          correctLevel: QRCode.CorrectLevel.M
+          correctLevel: QRCode.CorrectLevel.L // Low error correction allows denser compressed payload cleanly
         });
       } else {
-        // Fallback deterministic visual matrix if offline without CDN
         el.innerHTML = `<div style="width:${size}px;height:${size}px;background:#fff;color:#000;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;text-align:center;padding:6px;">QR PIN:<br/>${roomPin}</div>`;
       }
     }
@@ -895,9 +963,11 @@
 
       document.getElementById('dashPinCode').textContent = roomPin;
       document.getElementById('bigPinDisplay').textContent = roomPin;
+      const badge = document.getElementById('qrActiveMissionBadge');
+      if (badge) badge.textContent = `✔ 탑재된 미션: ${SCENARIO.title}`;
 
-      renderQRToElement('dashMiniQr', entryUrl, 76);
-      renderQRToElement('bigQrContainer', entryUrl, 210);
+      renderQRToElement('dashMiniQr', entryUrl, 80);
+      renderQRToElement('bigQrContainer', entryUrl, 230);
     }
 
     function regenerateRoomPin() {
@@ -909,7 +979,7 @@
     function copyStudentUrl() {
       const url = buildStudentEntryUrl();
       navigator.clipboard.writeText(url).then(() => {
-        alert(`✅ 학생 입장 링크가 복사되었습니다!\n\n${url}`);
+        alert(`✅ 수정된 문제가 포함된 학생 입장 링크가 복사되었습니다!\n\n학생들이 이 링크나 QR로 접속하면 방금 설정하신 문제가 바로 열립니다.`);
       }).catch(() => {
         prompt("아래 학생 입장 링크를 복사하세요:", url);
       });
@@ -920,7 +990,7 @@
       window.open(url, '_blank');
     }
 
-    // ================= 4. AI GRAMMAR & LEVEL GENERATOR EXECUTION =================
+    // ================= 5. AI GRAMMAR & LEVEL GENERATOR EXECUTION =================
     function runAIGrammarGenerator() {
       const grammarRaw = document.getElementById('aiGrammarInput').value.trim() || "현재진행형";
       const level = document.getElementById('aiLevelSelect').value;
@@ -929,26 +999,24 @@
       const themeInfo = {
         museum: {
           title: "박물관의 사라진 다이아몬드",
-          briefing: "5분 전, 시립 박물관 중앙 홀에서 전설의 <strong>블루 다이아몬드</strong>가 도난당했습니다! 범인은 아직 박물관 내부에 숨어 있습니다.<br/><br/>4명의 요원이 각자 확보한 <strong>독해·음성·암호·현장 단서</strong>를 영어로 공유해 3단계 보안 금고를 해제하세요!"
+          briefing: "5분 전, 시립 박물관 중앙 홀에서 전설의 블루 다이아몬드가 도난당했습니다! 4명의 요원이 각자 확보한 독해·음성·암호·현장 단서를 영어로 공유해 3단계 보안 금고를 해제하세요!"
         },
         space: {
           title: "우주정거장 산소 공급 장치 복구",
-          briefing: "경고! 알파 우주정거장의 중앙 산소 제어 장치가 잠겼습니다! 산소가 고갈되기 전까지 15분 남았습니다.<br/><br/>4명의 우주 요원이 각자 수신한 영어 단서를 조합해 3단계 에어락 보안 금고를 해제하세요!"
+          briefing: "경고! 알파 우주정거장의 중앙 산소 제어 장치가 잠겼습니다! 4명의 우주 요원이 각자 수신한 영어 단서를 조합해 3단계 에어락 보안 금고를 해제하세요!"
         },
         school: {
           title: "한밤중 과학실 비밀 금고 해제",
-          briefing: "방과 후 아무도 없는 과학실에서 미스터리한 암호 상자가 발견되었습니다! 문이 잠기기 전에 상자 속 비밀을 풀어야 합니다.<br/><br/>모둠원 4명이 각자 맡은 영어 단서를 서로 설명해 3단계 자물쇠를 모두 여세요!"
+          briefing: "방과 후 아무도 없는 과학실에서 미스터리한 암호 상자가 발견되었습니다! 모둠원 4명이 각자 맡은 영어 단서를 서로 설명해 3단계 자물쇠를 모두 여세요!"
         }
       }[themeKey];
 
-      // Match template by keyword
       let tplKey = "현재진행형";
       if (grammarRaw.includes("조동사") || grammarRaw.toLowerCase().includes("can") || grammarRaw.toLowerCase().includes("must")) {
         tplKey = "조동사";
       } else if (grammarRaw.includes("과거") || grammarRaw.toLowerCase().includes("past")) {
         tplKey = "과거시제";
       } else if (!grammarRaw.includes("현재진행") && !grammarRaw.includes("전치사")) {
-        // Dynamic custom grammar adapter for any user-typed grammar (e.g., 비교급, 수동태, 관계대명사, 현재완료)
         tplKey = "CUSTOM";
       }
 
@@ -957,14 +1025,13 @@
 
       if (tplKey !== "CUSTOM") {
         const tpl = GRAMMAR_TEMPLATES[tplKey];
-        SCENARIO.title = themeInfo.title;
+        SCENARIO.title = `${themeInfo.title} (${grammarRaw})`;
         SCENARIO.briefing = themeInfo.briefing;
         SCENARIO.vocab = tpl.vocab[level];
         SCENARIO.examples = tpl.examples;
         SCENARIO.stages = tpl.buildStages(level, themeInfo.title);
       } else {
-        // Custom grammar dynamic generator
-        SCENARIO.title = themeInfo.title;
+        SCENARIO.title = `${themeInfo.title} (${grammarRaw})`;
         SCENARIO.briefing = themeInfo.briefing;
         SCENARIO.vocab = [
           `target (${grammarRaw} 핵심어)`,
@@ -975,9 +1042,9 @@
           "verify (검증하다)"
         ];
         SCENARIO.examples = [
-          `[${grammarRaw} - ${lvlName} 적용 예문 1] The suspect who entered the room left Code #53.`,
-          `[${grammarRaw} - ${lvlName} 적용 예문 2] The secret box is heavier than the wooden box (#714).`,
-          `[${grammarRaw} - ${lvlName} 적용 예문 3] The final gate was unlocked by Agent B (Code: OK55).`
+          `[${grammarRaw} - ${lvlName} 예문 1] The suspect who entered the room left Code #53.`,
+          `[${grammarRaw} - ${lvlName} 예문 2] The secret box is heavier than the wooden box (#714).`,
+          `[${grammarRaw} - ${lvlName} 예문 3] The final gate was unlocked by Agent B (Code: OK55).`
         ];
         SCENARIO.stages = [
           {
@@ -1028,17 +1095,20 @@
         ];
       }
 
-      // Update UI badges & editor
+      // Sync all displays & re-generate QR code with new compressed data!
       document.getElementById('navBadgeLevel').textContent = `${lvlName} · ${grammarRaw}`;
       document.getElementById('dashMissionName').textContent = `미션: ${SCENARIO.title}`;
       document.getElementById('editMissionTitle').value = SCENARIO.title;
+      document.getElementById('editMissionBriefing').value = SCENARIO.briefing;
+      document.getElementById('lobbyMissionTag').textContent = `MISSION: ${SCENARIO.title}`;
 
       renderAISummaryBox();
       renderEditorForm();
       renderStudentPlayScreen();
+      updateAllQRCodes();
       syncState();
 
-      alert(`✨ [${lvlName} / ${grammarRaw}] 맞춤형 방탈출 문제와 핵심 어휘가 자동 생성되었습니다!\n아래 편집창에서 내용을 자유롭게 수정할 수도 있습니다.`);
+      alert(`✨ [${lvlName} / ${grammarRaw}] 문제가 자동 생성되었으며,\n학생 입장 링크 및 QR코드에도 새 문제가 즉시 탑재되었습니다!`);
     }
 
     function renderAISummaryBox() {
@@ -1048,8 +1118,8 @@
       exEl.innerHTML = SCENARIO.examples.map(e => `<div>• ${e}</div>`).join('');
     }
 
-    // ================= 5. STATE & MULTI-TAB REALTIME SYNC =================
-    const channel = ('BroadcastChannel' in window) ? new BroadcastChannel('code_breaker_sync_v2') : null;
+    // ================= 6. STATE & MULTI-TAB REALTIME SYNC =================
+    const channel = ('BroadcastChannel' in window) ? new BroadcastChannel('code_breaker_sync_v3') : null;
 
     let gameState = {
       remainingSeconds: 900,
@@ -1073,7 +1143,7 @@
       speechRate: 1.0
     };
 
-    // ================= 6. WEB AUDIO API (BGM & SFX) =================
+    // ================= 7. WEB AUDIO API (BGM & SFX) =================
     let audioCtx = null;
     let bgmInterval = null;
     let bgmOn = false;
@@ -1152,7 +1222,7 @@
       btn.classList.toggle('on', sfxOn);
     }
 
-    // ================= 7. TIMER & TEACHER CONTROLS =================
+    // ================= 8. TIMER & TEACHER CONTROLS =================
     setInterval(() => {
       if (gameState.isRunning && gameState.remainingSeconds > 0) {
         gameState.remainingSeconds--;
@@ -1237,7 +1307,7 @@
       }).join('');
     }
 
-    // ================= 8. 20-STUDENT CLASSROOM SIMULATION =================
+    // ================= 9. 20-STUDENT CLASSROOM SIMULATION =================
     let simInterval = null;
     function toggleSimulation() {
       const btn = document.getElementById('simBtn');
@@ -1294,7 +1364,7 @@
       logEvent("전체 작전 데이터가 초기화되었습니다.");
     }
 
-    // ================= 9. TEACHER MANUAL EDITOR =================
+    // ================= 10. TEACHER MANUAL EDITOR =================
     let currentEditStage = 1;
     function selectEditorStage(num) {
       currentEditStage = num;
@@ -1310,7 +1380,7 @@
           <input type="text" id="edCode" class="form-control mono" value="${st.code}" style="max-width:200px; font-weight:800; color:var(--green);" />
         </div>
         <div class="form-group">
-          <label>📖 상황 전개 스토리 (학생 화면 상단 표시)</label>
+          <label>📖 단계별 상황 전개 스토리 (학생 화면 상단 표시)</label>
           <input type="text" id="edStory" class="form-control" value="${st.story}" />
         </div>
         <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:14px;">
@@ -1330,7 +1400,7 @@
           <div class="form-group">
             <label>🗺️ 요원 C (진우 - 암호/지도 표 데이터)</label>
             <div style="font-size:0.82rem; color:var(--text-muted); background:#0B101D; padding:10px; border-radius:8px; border:1px solid var(--border);">
-              현재 표 항목 ${st.clueC_table.length - 1}개 로드됨 (저장 시 학생 C 화면에 즉시 반영)
+              현재 표 항목 ${st.clueC_table.length - 1}개 로드됨 (저장 시 QR 링크에 자동 포함)
             </div>
           </div>
         </div>
@@ -1339,19 +1409,26 @@
 
     function saveScenarioEdits() {
       SCENARIO.title = document.getElementById('editMissionTitle').value;
+      SCENARIO.briefing = document.getElementById('editMissionBriefing').value;
       document.getElementById('dashMissionName').textContent = `미션: ${SCENARIO.title}`;
+      document.getElementById('lobbyMissionTag').textContent = `MISSION: ${SCENARIO.title}`;
+
       const st = SCENARIO.stages[currentEditStage - 1];
       st.code = document.getElementById('edCode').value.trim().toUpperCase();
       st.story = document.getElementById('edStory').value;
       st.clueA = document.getElementById('edClueA').value;
       st.clueB_script = document.getElementById('edClueB').value;
       st.clueD = document.getElementById('edClueD').value;
-      alert(`✅ Stage ${currentEditStage} 수정사항이 저장되어 학생 화면에 즉시 반영되었습니다!`);
+
+      // Re-generate QR & Entry Link with the updated scenario!
+      updateAllQRCodes();
       renderStudentPlayScreen();
       syncState();
+
+      alert(`✅ Stage ${currentEditStage} 수정사항이 저장되었고, 학생 입장 QR코드 및 링크에도 즉시 반영되었습니다!`);
     }
 
-    // ================= 10. STUDENT MOBILE CLIENT =================
+    // ================= 11. STUDENT MOBILE CLIENT =================
     function renderLobbyAgents() {
       const grid = document.getElementById('agentSelectGrid');
       grid.innerHTML = Object.keys(AGENT_PROFILES).map(key => {
@@ -1487,7 +1564,7 @@
       }
       slotsEl.innerHTML = slotsHTML;
 
-      // Render Dynamic Keypad (Numbers + exact letters from Stage 3 answer + distractors)
+      // Render Dynamic Keypad
       let keys = ['1','2','3','4','5','6','7','8','9','⌫','0','🔓'];
       if (st.stageNum === 3) {
         const letters = st.code.replace(/[0-9]/g, '').split('');
@@ -1596,7 +1673,7 @@
       };
     }
 
-    // ================= 11. VIEW SWITCHER & URL PARAM AUTO-ROUTING =================
+    // ================= 12. VIEW SWITCHER & URL PARAM AUTO-ROUTING =================
     function switchView(viewName) {
       document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
       document.querySelectorAll('.nav-tabs .nav-btn').forEach(el => el.classList.remove('active'));
@@ -1608,6 +1685,18 @@
 
     function checkStudentEntryParams() {
       const params = new URLSearchParams(window.location.search);
+
+      // Decode custom teacher scenario embedded in URL (`d=...`)
+      const encodedScenario = params.get('d');
+      if (encodedScenario) {
+        const decoded = decodeScenarioPayload(encodedScenario);
+        if (decoded) {
+          SCENARIO = decoded;
+          document.getElementById('lobbyMissionTag').textContent = `MISSION: ${SCENARIO.title}`;
+          document.getElementById('navBadgeLevel').textContent = SCENARIO.title;
+        }
+      }
+
       if (params.get('mode') === 'student') {
         document.body.classList.add('student-kiosk-mode');
         switchView('student');
@@ -1620,14 +1709,14 @@
       }
     }
 
-    // Initialize App
+    // Initialize App (Check URL params FIRST so student QR loads custom scenario immediately)
+    checkStudentEntryParams();
     renderTeacherDashboard();
     renderAISummaryBox();
     renderEditorForm();
     renderLobbyAgents();
     updateStudentSelection();
     updateAllQRCodes();
-    checkStudentEntryParams();
   </script>
 </body>
 </html>
