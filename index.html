@@ -312,6 +312,8 @@ body.kiosk .overlay{position:fixed}
 .toast{background:rgba(17,23,38,.96);border:1px solid var(--cyan);color:var(--text);padding:11px 16px;border-radius:12px;font-size:.86rem;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:toastIn .3s ease;max-width:360px;line-height:1.45}
 .toast.warn{border-color:var(--amber)} .toast.err{border-color:var(--red)} .toast.ok{border-color:var(--green)}
 @keyframes toastIn{from{transform:translateY(10px);opacity:0}}
+body.kiosk #toastHost{top:12px;bottom:auto;left:12px;right:12px;align-items:stretch}
+body.kiosk .toast{max-width:none}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:800}
 </style>
 </head>
@@ -3253,7 +3255,7 @@ let roomPin = String(Math.floor(100000 + Math.random() * 900000));
 function freshTeams(){ return TEAM_NAMES.slice(0, SETTINGS.teams).map((name, i) => ({ name, members:TEAM_MEMBERS[i], cleared:0, mistakes:0, lastAt:null, clearTime:null })); }
 let game = { total:900, remaining:900, elapsed:0, running:false, timeUpLogged:false, broadcast:"", teams:freshTeams() };
 
-let stu = { teamIdx:0, teamLocked:false, agent:null, agents:[], startAt:0, buffer:"", locked:false, lockLeft:0, plays:3, rate:1.0,
+let stu = { ttsFailed:false, radioBusy:false, teamIdx:0, teamLocked:false, agent:null, agents:[], startAt:0, buffer:"", locked:false, lockLeft:0, plays:3, rate:1.0,
             stage:1, mistakes:0, elapsed:0, remaining:900, running:false, timeUp:false, practice:false, pin:"" };
 
 /* restore teacher workspace */
@@ -3724,7 +3726,7 @@ function renderStageForm(){
     $("fCodeMsg").textContent = ok ? "" : "영문 대문자와 숫자만, 1~6자로 입력하세요. (저장되지 않음)";
     return ok ? c : null;
   });
-  $("fBPlay").onclick = () => speak($("fB").value, 1);
+  $("fBPlay").onclick = () => speak($("fB").value, 1, { onfail:(r) => toast(ttsFailMessage(r), "warn") });
 }
 function tableHtml(t){
   if (!t || !t.length) return "";
@@ -3734,17 +3736,56 @@ function tableHtml(t){
 /* =========================================================
    9. Student
    ========================================================= */
-function speak(text, rate){
-  if (!("speechSynthesis" in window)){ toast("이 브라우저는 음성 재생을 지원하지 않습니다. 자막을 이용하세요.", "warn"); return null; }
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = "en-US"; u.rate = rate;
-  const v = speechSynthesis.getVoices().find(x => /en-US/i.test(x.lang) && /Google|Samantha|Microsoft/i.test(x.name)) || speechSynthesis.getVoices().find(x => /^en/i.test(x.lang));
-  if (v) u.voice = v;
-  speechSynthesis.speak(u);
-  return u;
+/* ---------- Text-to-speech (robust) ---------- */
+const TTS = { voices:[], utter:null, keep:null, ok:("speechSynthesis" in window) && ("SpeechSynthesisUtterance" in window) };
+const UA = navigator.userAgent || "";
+const IS_ANDROID = /Android/i.test(UA), IS_IOS = /iPhone|iPad|iPod/i.test(UA) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const IN_APP = /KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(|Line\/|DaumApps|everytimeApp|BAND\//i.test(UA);
+function loadVoices(){ if (TTS.ok) TTS.voices = speechSynthesis.getVoices() || []; }
+if (TTS.ok){ loadVoices(); if (speechSynthesis.addEventListener) speechSynthesis.addEventListener("voiceschanged", loadVoices); else speechSynthesis.onvoiceschanged = loadVoices; }
+/* prefer on-device English voices: online ("Google ...") voices fail silently on blocked school networks */
+function pickVoice(localOnly){
+  const en = TTS.voices.filter(v => /^en([-_]|$)/i.test(v.lang));
+  const us = en.filter(v => /en[-_]US/i.test(v.lang));
+  const local = (list) => list.filter(v => v.localService);
+  return local(us)[0] || local(en)[0] || (localOnly ? null : (us[0] || en[0])) || null;
 }
-if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = () => {};
+function stopSpeak(){ if (!TTS.ok) return; clearInterval(TTS.keep); if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel(); }
+/* cb: {onstart, onend, onfail(reason)} - must be called directly inside a tap handler (iPhone rule) */
+function speak(text, rate, cb, _retry){
+  cb = cb || {};
+  if (!TTS.ok){ cb.onfail && cb.onfail("unsupported"); return; }
+  if (!TTS.voices.length) loadVoices();
+  stopSpeak();
+  try { speechSynthesis.resume(); } catch(e){}
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "en-US"; u.rate = rate || 1; u.pitch = 1; u.volume = 1;
+  const v = pickVoice(!!_retry); if (v){ u.voice = v; u.lang = v.lang; }
+  TTS.utter = u;   // keep a reference so Chrome does not garbage-collect it mid-speech
+  let started = false, finished = false;
+  const finish = (fn, arg) => { if (finished) return; finished = true; clearInterval(TTS.keep); fn && fn(arg); };
+  u.onstart = () => {
+    started = true; cb.onstart && cb.onstart();
+    // Chrome desktop stops long utterances after ~15 s; pause/resume keeps it alive (not on Android/iOS)
+    if (!IS_ANDROID && !IS_IOS){ clearInterval(TTS.keep); TTS.keep = setInterval(() => { if (!speechSynthesis.speaking){ clearInterval(TTS.keep); return; } speechSynthesis.pause(); speechSynthesis.resume(); }, 10000); }
+  };
+  u.onend = () => finish(cb.onend);
+  u.onerror = (e) => {
+    const err = e && e.error;
+    if (err === "interrupted" || err === "canceled"){ finish(cb.onend); return; }
+    if (!started && !_retry){ finished = true; speak(text, rate, cb, true); return; }   // retry once with an on-device voice
+    finish(started ? cb.onend : cb.onfail, err || "error");
+  };
+  speechSynthesis.speak(u);
+  // nothing started within 4 s -> failure (no voices, in-app browser, muted engine ...)
+  setTimeout(() => { if (!started && !finished){ stopSpeak(); finish(cb.onfail, "timeout"); } }, 4000);
+}
+function ttsFailMessage(reason){
+  if (IN_APP) return "카카오톡 등 앱 안의 브라우저는 음성을 지원하지 않는 경우가 많습니다. 오른쪽 위 메뉴에서 ‘다른 브라우저로 열기’(Chrome·Safari)를 눌러 주세요. 자막을 열어 두었습니다.";
+  if (reason === "unsupported") return "이 브라우저는 음성 재생을 지원하지 않습니다. 자막을 열어 두었습니다.";
+  if (IS_IOS) return "소리가 나지 않으면 아이폰 옆면의 무음 스위치를 끄고 볼륨을 올려 주세요. 자막을 열어 두었습니다.";
+  return "음성이 재생되지 않았습니다. 볼륨을 확인해 주세요. 자막을 열어 두었습니다.";
+}
 
 function screen(id){
   ["scrLobby","scrBriefing","scrPlay","scrClear"].forEach(s => $(s).classList.toggle("active", s === id));
@@ -3828,17 +3869,22 @@ function renderPlay(){
         <button class="btn btn-cyan" style="flex:1" id="playRadio" ${stu.plays <= 0 ? "disabled" : ""}>▶ 무전 듣기</button>
         <button class="btn btn-outline" id="rateBtn">속도 ${stu.rate}x</button>
       </div>
-      ${SETTINGS.subtitles ? `<details style="margin-top:10px;font-size:.8rem;color:var(--muted)"><summary style="cursor:pointer">교실이 시끄러우면: 자막 보기</summary><p style="margin-top:6px;color:#E2E8F0;line-height:1.6">"${esc(st.clueB)}"</p></details>` : `<p class="hint-text" style="margin-top:8px">🔇 이번 작전은 자막 없이 듣기만 가능합니다.</p>`}
+      <div class="hint-text" style="margin-top:8px;font-size:.74rem">🔈 소리가 작으면 볼륨을 올리세요${IS_IOS ? " · 아이폰은 무음 스위치를 꺼 주세요" : ""}.</div>
+      ${(SETTINGS.subtitles || stu.ttsFailed) ? `<details ${stu.ttsFailed ? "open" : ""} style="margin-top:10px;font-size:.8rem;color:var(--muted)"><summary style="cursor:pointer">교실이 시끄러우면: 자막 보기</summary><p style="margin-top:6px;color:#E2E8F0;line-height:1.6">"${esc(st.clueB)}"</p></details>` : `<p class="hint-text" style="margin-top:8px">🔇 이번 작전은 자막 없이 듣기만 가능합니다. (음성이 재생되지 않으면 자막이 자동으로 열립니다)</p>`}
     </div>`;
     $("playRadio").onclick = () => {
-      if (stu.plays <= 0) return;
-      stu.plays--; sfx("radio"); saveStu();
-      const u = speak(st.clueB, stu.rate);
-      $("playRadio").disabled = true;
-      $("wave").classList.add("live");
-      $("wave").querySelectorAll("span").forEach((s, i) => s.style.animationDelay = (i % 6) * 0.08 + "s");
-      const done = () => { const w = $("wave"); if (w) w.classList.remove("live"); renderPlayClueOnly(); };
-      if (u){ u.onend = done; u.onerror = done; setTimeout(() => { if (!speechSynthesis.speaking) done(); }, 20000); } else done();
+      if (stu.plays <= 0 || stu.radioBusy) return;
+      ac(); stu.radioBusy = true;
+      const btn = $("playRadio"); btn.disabled = true; btn.textContent = "📡 수신 중…";
+      $("wave").querySelectorAll("span").forEach((sp, i) => sp.style.animationDelay = (i % 6) * 0.08 + "s");
+      const end = () => { stu.radioBusy = false; renderPlayClueOnly(); };
+      // speak() runs synchronously inside the tap (required on iPhone)
+      speak(st.clueB, stu.rate, {
+        onstart:() => { stu.plays--; saveStu(); const w = $("wave"); if (w) w.classList.add("live"); const b = $("playRadio"); if (b) b.textContent = "🔊 재생 중…"; },
+        onend:end,
+        onfail:(r) => { stu.ttsFailed = true; toast(ttsFailMessage(r), "warn"); end();   // listen count is kept on failure
+          setTimeout(() => { const d = document.querySelector("#clueArea details"); if (d){ d.open = true; d.scrollIntoView({ behavior:"smooth", block:"start" }); } }, 60); }
+      });
     };
     $("rateBtn").onclick = () => { stu.rate = stu.rate === 1 ? 0.8 : (stu.rate === 0.8 ? 0.6 : 1); renderPlayClueOnly(); };
   }
@@ -3926,7 +3972,7 @@ function stageCleared(){
     showClear(vcode);
   }
 }
-$("ovNextBtn").onclick = () => { $("ovGranted").classList.remove("show"); renderPlay(); };
+$("ovNextBtn").onclick = () => { stopSpeak(); stu.radioBusy = false; $("ovGranted").classList.remove("show"); renderPlay(); };
 
 function showClear(vcode){
   const total = SETTINGS.minutes * 60, used = stu.elapsed;
@@ -3971,7 +4017,7 @@ function resetStudent(){
   Object.assign(stu, { buffer:"", locked:false, plays:3, stage:1, mistakes:0, elapsed:0, startAt:0, remaining:SETTINGS.minutes * 60, running:false, timeUp:false, practice:false });
   if (STU_KEY) store.set(STU_KEY, null);
   $("ovGranted").classList.remove("show"); $("ovTimeup").classList.remove("show"); $("lockWarn").classList.remove("show");
-  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  stopSpeak(); stu.radioBusy = false;
   paintStuTimer(); paintStuHead(); renderAgents(); screen("scrLobby");
 }
 
